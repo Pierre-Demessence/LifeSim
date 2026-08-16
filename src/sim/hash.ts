@@ -1,0 +1,35 @@
+import type { EcsWorld } from '@pierre/ecs';
+
+import { BrainDef, NeedsDef, PositionDef } from './components';
+
+function mix(h: number, v: number): number {
+  h ^= v | 0;
+  return Math.imul(h, 0x01000193) | 0;
+}
+
+/**
+ * 32-bit hash of all agent state, computed in ascending-id order so it is
+ * stable across runs. Floats are quantized to 0.01 to stay robust to trivial
+ * rounding. Used by the determinism test — same seed must yield the same hash.
+ */
+export function computeStateHash(world: EcsWorld): number {
+  const brains = world.getStore(BrainDef);
+  const needs = world.getStore(NeedsDef);
+  const positions = world.getStore(PositionDef);
+  const ids = [...brains.keys()].sort((a, b) => a - b);
+
+  let h = 0x811C9DC5 | 0;
+  for (const id of ids) {
+    const p = positions.get(id)!;
+    const n = needs.get(id)!;
+    const b = brains.get(id)!;
+    h = mix(h, id);
+    h = mix(h, Math.round(p.x * 100));
+    h = mix(h, Math.round(p.y * 100));
+    h = mix(h, Math.round(n.thirst * 100));
+    h = mix(h, Math.round(n.hunger * 100));
+    h = mix(h, Math.round(n.energy * 100));
+    h = mix(h, b.action);
+  }
+  return h >>> 0;
+}

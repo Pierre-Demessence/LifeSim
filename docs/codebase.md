@@ -1,0 +1,56 @@
+# Codebase map
+
+## Layout
+
+```
+src/
+  config.ts            All tunable constants (map size, tick rate, needs, speeds).
+  main.ts              Browser entry: canvas, fixed-timestep loop, input, wiring.
+  sim/                 Pure simulation — NO DOM. Unit-testable in isolation.
+    components.ts      Component defs (Position re-export, Needs, Brain) + Action union + AgentTag.
+    context.ts         SimContext handed to every system each tick.
+    map.ts             Terrain kinds, deterministic generation, tile helpers.
+    flowfield.ts       Static multi-source BFS "flow-field" toward nearest water.
+    simulation.ts      createSimulation(): world + systems + spawn; step()/population()/stateHash().
+    hash.ts            32-bit world-state hash for determinism checks.
+    systems/           One file per system; index.ts exports SYSTEMS in order.
+  render/              Canvas 2D drawing — DOM.
+    camera.ts          Pan/zoom view + world<->screen transforms.
+    terrain-cache.ts   Rasterizes static terrain to an offscreen canvas once.
+    render.ts          Blits terrain + draws culled agents (colour by action).
+  ui/
+    overlay.ts         HUD (tick/pop/fps), speed controls, inspect panel.
+test/
+  determinism.test.ts  Same-seed hash equality, seed divergence, survival.
+docs/
+  plans/               Short-term milestone plans (moved to plans/done/ when complete).
+```
+
+## Conventions
+
+- **Sim vs presentation split.** Everything under `src/sim/` is pure and
+  DOM-free so it can run headless in tests. `render/`, `ui/`, and `main.ts` are
+  the only DOM-touching code.
+- **Determinism first.** Simulation code draws randomness only from
+  `ctx.rng` (seeded). Iterate component stores in their natural (insertion =
+  ascending-id) order; do not introduce order-dependent RNG draws.
+- **Systems** implement `SchedulableSystem<SimContext>` and declare order via
+  `runAfter`. Register them by adding to `SYSTEMS` in `sim/systems/index.ts`.
+- **Components** are hand-defined `ComponentDef`s (passthrough serialize) and
+  registered in `createSimulation`. In-place mutation of component values is
+  used in hot loops for performance (save/load is not yet wired).
+- **Deferred destruction.** Kill entities with `world.queueDestroy(id)`;
+  `simulation.step()` flushes via `world.endOfTick()`. Never read a live
+  `.size` mid-tick for a budget.
+- **No spatial index in M1.** Agent positions are mutated directly on the store
+  (not via `world.move`), and click-selection is a linear scan. If a spatial
+  index is enabled later, movement must switch to `world.move`.
+
+## Adding new code
+
+- **New behaviour** → add a system file in `sim/systems/`, wire it into
+  `SYSTEMS` with the right `runAfter`.
+- **New agent data** → add a `ComponentDef` in `sim/components.ts` and register
+  it in `createSimulation`.
+- **New terrain/resource** → extend `Terrain` in `sim/map.ts` and its colour in
+  `render/terrain-cache.ts`.
