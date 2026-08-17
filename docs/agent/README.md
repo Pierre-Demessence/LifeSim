@@ -1,5 +1,5 @@
 ---
-last-updated: 2026-08-16
+last-updated: 2026-08-17
 applicable: ['**']
 owner: Pierre
 ---
@@ -11,8 +11,10 @@ demand; keep updated when related scripts/configs change.
 
 ## What this is
 
-Autonomous life simulation (simulation-first, no game layer). TypeScript on the
-`@pierre/ecs` engine. Target: 1,000–3,000 agents, deterministic.
+Autonomous life sim — a **god-observer sandbox** (watch autonomous agents
+self-organize; the player does not command them). TypeScript on the `@pierre/ecs`
+engine. Target: 1,000–3,000 agents, deterministic. See `docs/vision.md` for the
+direction.
 
 ## Commands
 

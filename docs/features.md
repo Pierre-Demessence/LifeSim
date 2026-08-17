@@ -1,5 +1,10 @@
 # Features
 
+LifeSim is a **god's-eye observer sandbox** (see [vision.md](vision.md)): you
+watch autonomous agents self-organize rather than command them. The table below
+is what exists today; the roadmap is the path toward the emergent-social layer
+(tribes, leaders, economies, a history log) that is the long-term goal.
+
 ## Current (Milestones 1–2)
 
 | Feature | Description | Criticality |
@@ -16,7 +21,7 @@
 | Rendering | Cached terrain blit + food overlay + culled agent squares, coloured by action. | Medium |
 | Inspect + controls | Click-to-inspect an agent; tick / population / FPS readouts; speed control. | Medium |
 
-## Roadmap (later milestones)
+## Roadmap (near-term milestones)
 
 - **M3** — Reproduction, aging, population growth/decline (with anti-extinction safeguards — see research Theme 4).
 - **M4** — Storage and buildings with effects.
@@ -24,5 +29,23 @@
 - **M6** — Animals (flee, fight back, hunt); A*/JPS for moving targets.
 - **M7** — Teams/factions and resource competition.
 
-Scope discipline: **depth × count is a fixed compute budget** — per-agent
-per-tick work stays lean so the sim holds thousands of agents.
+## Long-term direction (the emergent-social layer)
+
+The near-term milestones are the survival + population substrate. On top of them,
+the direction (see [vision.md](vision.md)) is the emergent-social layer that makes
+the sim worth watching:
+
+- **Relationships & families** — per-agent opinions, kinship, inherited feuds.
+- **Tribes & leadership** — emergent groups, prestige-based chiefs, group goals, schisms.
+- **Economy** — role specialization, sharing vs. hoarding, stockpiles, raids.
+- **Tech progression** — a low-tech start advancing via the struggle→surplus loop (digging stick → fire → farming → …).
+- **Food tiers** — berries/roots/meat/fish/cooked/sweet as observable incentives.
+- **Mood & the chronicle** — a light mood meter and a readable history log of notable events.
+
+## Design rules
+
+- **Observability rule:** only simulate a variable if it changes a *visible*
+  decision or behaviour. Food quality passes (agents visibly seek better food);
+  a digestion system fails (invisible, tedious, changes no decision).
+- **Depth × count is a fixed compute budget** — per-agent per-tick work stays lean
+  so the sim holds thousands of agents.

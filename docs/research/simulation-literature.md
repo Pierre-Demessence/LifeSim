@@ -1,7 +1,8 @@
 # Simulation literature — research notes & verdicts for LifeSim
 
-_Last updated: 2026-08-16 · Sources verified this date. Every claim carries a
-source link; a claim without one is flagged as unverified._
+_Last updated: 2026-08-17. Original sources verified 2026-08-16; the Theme 6
+Steam sources verified 2026-08-17. Every claim carries a source link; a claim
+without one is flagged as unverified._
 
 Purpose: distil prior art (technical + design) into **actionable "adopt / avoid /
 defer" verdicts for LifeSim**, tied to our milestones (M1 = current foundation,
@@ -47,6 +48,12 @@ decision aid, not a literature review — read the verdict blocks first.
    7 levels/tile — and is famously CPU-bound. ([Wikipedia,
    DF](https://en.wikipedia.org/wiki/Dwarf_Fortress)) Model individual _elements_
    deeply only where it pays; keep the masses shallow.
+7. **Positioning: god-observer, not colony-manager.** LifeSim's headline
+   comparison has moved from DF / RimWorld / Song-of-Syx (player-directed
+   colonies) to the observe-and-nudge sandboxes — WorldBox, Ages of Conflict,
+   Fantasy World Manager — where you set up a world and watch it self-organize.
+   The distinctive bet is bottom-up _individual_ depth those references lack.
+   (See Theme 6 and [vision.md](../vision.md).)
 
 ---
 
@@ -276,6 +283,56 @@ decision aid, not a literature review — read the verdict blocks first.
 
 ---
 
+## Theme 6 — The god-observer sandbox lineage (positioning)
+
+**Framing:** LifeSim's headline comparison has shifted from the
+colony-management lineage (DF / RimWorld / Song of Syx, where the player gives
+orders) to the **observe-and-nudge** lineage — set up a world, then watch it run.
+This theme captures the three reference games that define that lineage and what
+to take from each.
+
+**Findings**
+
+- **WorldBox** frames itself as a sandbox "petri dish": "Living world. Creatures
+  have traits and needs. Animals will look for food. Greedy kings will try to get
+  more lands"; "Races will form kingdoms, colonize new lands"; and a "Diplomacy
+  system… Kingdoms will fight… Towns will rebel. Empires will fall. **It's your
+  choice to help or watch them fight.**" ([Steam,
+  WorldBox](https://store.steampowered.com/app/1206560/WorldBox__God_Simulator/))
+  Per-creature depth is shallow; emergence is at the civilization level.
+- **Ages of Conflict** is explicitly observation-first: "observe customized AI
+  nations battle it out… featuring alliances, revolts, puppet states… **NOTE:
+  This is not a Strategy Game.**" It records the run: "View the whole **History**
+  of your simulations and Statistics… the world can continue to change for
+  thousands of years." ([Steam, Ages of
+  Conflict](https://store.steampowered.com/app/2186320/Ages_of_Conflict_World_War_Simulator/))
+  Abstraction is nation-level — there are no individuals.
+- **Fantasy World Manager** positions as "the ultimate, gamified **tool** for
+  creating, simulating, and **observing** living fantasy worlds," with heroes,
+  quests, cultures, religions and factions. ([Steam,
+  FWM](https://store.steampowered.com/app/3447280/Fantasy_World_Manager/)) More
+  authored / RPG content than bottom-up emergence.
+
+**Verdict for LifeSim**
+
+- **Adopt (positioning):** the **god-observer** frame — set up, watch, optionally
+  poke; no direct unit control, no win condition. This is the through-line of all
+  three references and the correct headline for LifeSim (see
+  [vision.md](../vision.md)).
+- **Adopt (the gap none of them fill):** **bottom-up individual depth.** WorldBox
+  is shallow per agent and Ages of Conflict has no individuals; LifeSim's
+  distinctive bet is DF-grade individuals (family / friends / enemies / jobs)
+  driving civilization-level emergence. This is also the expensive bet (Theme 1)
+  — gate it behind the observability rule.
+- **Adopt (later milestone):** a **recorded history / chronicle + statistics**, as
+  in Ages of Conflict and DF's Legends mode. Keep the sim event-emitting so a
+  chronicle can hook in; low cost, high "make it watchable" payoff.
+- **Defer (control model):** how much **god-interference** to allow (WorldBox's
+  heavy powers vs. Ages of Conflict's setup-then-watch) is an open question —
+  keep the sim externally controllable but decide the amount later.
+
+---
+
 ## Sources
 
 | # | Source | Used for |
@@ -292,11 +349,21 @@ decision aid, not a literature review — read the verdict blocks first.
 | 10 | [Reynolds — Boids](https://www.red3d.com/cwr/boids/) | flocking rules, O(n) via spatial index |
 | 11 | [Wikipedia — Dwarf Fortress](https://en.wikipedia.org/wiki/Dwarf_Fortress) | deep-sim cost, pathfinding bottleneck |
 | 12 | [Wikipedia — RimWorld](https://en.wikipedia.org/wiki/RimWorld) | storyteller, needs/mood, job priorities |
+| 13 | [Steam — WorldBox](https://store.steampowered.com/app/1206560/WorldBox__God_Simulator/) | god-observer sandbox, civ-level emergence |
+| 14 | [Steam — Ages of Conflict](https://store.steampowered.com/app/2186320/Ages_of_Conflict_World_War_Simulator/) | observe-not-strategy, recorded history |
+| 15 | [Steam — Fantasy World Manager](https://store.steampowered.com/app/3447280/Fantasy_World_Manager/) | world-observing tool, authored content |
 
 **Not verified this session:** GOAP (Jeff Orkin's page 404'd) — treat as further
 reading; re-verify from source before implementing.
 
-**Further reading (not fetched):** Dave Mark & Kevin Dill GDC utility-AI talks;
-GameAIPro free chapters (flow-field tiles, BT starter kit); Factorio "Friday
-Facts" dev blog (UPS/perf engineering); Steve Grand's _Creatures_ (deep
-per-agent biochemistry — cautionary prior art for the digestion idea).
+**Further reading (not fetched this session):** **Sugarscape** (already source #8)
+as the academic template for emergent tribes / trade / migration from simple
+agents; **SimAnt** (stigmergy — pheromone trails as cheap indirect coordination);
+**Dawn of Man / The Universim / Sapiens** (the low-tech→progression arc);
+**Crusader Kings** (character traits + relationships + inherited feuds as an
+emergent-drama model); **Dwarf Fortress "Legends mode"** (centuries of
+auto-generated readable history — the chronicle appeal). Plus the earlier list:
+Dave Mark & Kevin Dill GDC utility-AI talks; GameAIPro free chapters (flow-field
+tiles, BT starter kit); Factorio "Friday Facts" dev blog (UPS/perf engineering);
+Steve Grand's _Creatures_ (deep per-agent biochemistry — cautionary prior art for
+the digestion idea).

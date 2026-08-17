@@ -1,10 +1,17 @@
 # LifeSim
 
-An autonomous **life simulation** in the lineage of Dwarf Fortress, RimWorld,
-and Song of Syx — **simulation-first** (no "game" layer yet). The current build
-is Milestone 1: a terrain map with a single population of agents that wander,
-get thirsty/tired, walk to water to drink, and die if a need bottoms out — all
-deterministic and observable.
+An autonomous **life simulation** you watch rather than command — a god's-eye
+sandbox where primitive agents struggle to survive and, over time, self-organize
+into families, tribes, leaders and economies. Its closest relatives are
+observe-and-nudge sandboxes like **WorldBox** and **Ages of Conflict**, with the
+**individual depth** of Dwarf Fortress and a low-tech-to-progression arc in the
+spirit of Dawn of Man. See [docs/vision.md](docs/vision.md) for the full
+direction.
+
+The current build (Milestones 1–2) is the survival substrate: a terrain map with
+a population of agents that wander, get thirsty/hungry/tired, walk to water and
+forage bushes, rest, and die if a need bottoms out — all deterministic and
+observable.
 
 ## Quick start
 
@@ -29,5 +36,6 @@ blue = drinking, yellow = resting.
 
 ## Documentation
 
-See [docs/INDEX.md](docs/INDEX.md) for the full documentation map, including the
-tech stack, codebase layout, feature list, and agent operational notes.
+Start with [docs/vision.md](docs/vision.md) for the project direction, then see
+[docs/INDEX.md](docs/INDEX.md) for the full documentation map — tech stack,
+codebase layout, feature list, and agent operational notes.

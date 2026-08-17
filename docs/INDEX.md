@@ -2,10 +2,11 @@
 
 | Doc | Purpose |
 | --- | --- |
+| [vision.md](vision.md) | Project direction: god-observer positioning, design pillars, and the emergent-mechanics direction. |
 | [tech-stack.md](tech-stack.md) | Languages, runtimes, tooling, and minimum versions. |
 | [codebase.md](codebase.md) | Directory map, conventions, and where to add new code. |
 | [features.md](features.md) | Product-level feature list and milestone roadmap. |
-| [research/simulation-literature.md](research/simulation-literature.md) | Cited prior-art research (perf, pathfinding, AI, ecology, DF/RimWorld) with adopt/avoid verdicts. |
+| [research/simulation-literature.md](research/simulation-literature.md) | Cited prior-art research (perf, pathfinding, AI, ecology, DF/RimWorld, god-observer lineage) with adopt/avoid verdicts. |
 | [agent/README.md](agent/README.md) | Concise operational notes for AI agents working in this repo. |
 
 > Short-term planning docs live under `docs/plans/` (and `docs/plans/done/` once
