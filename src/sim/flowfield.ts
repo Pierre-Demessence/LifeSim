@@ -11,26 +11,26 @@ export const DIR_VECTORS: readonly (readonly [number, number])[] = [
   [-1, 0],
 ];
 
-export interface WaterFlow {
+export interface FlowField {
   /**
-   * Tiles-to-nearest-drinking-spot via BFS over walkable land.
-   * `0` = standing at a drinking spot; `-1` = water/impassable/unreachable.
+   * Tiles-to-nearest-source via BFS over walkable land. `0` = standing on a
+   * source tile; `-1` = impassable/unreachable.
    */
   readonly dist: Int32Array;
   /**
-   * Direction index (into DIR_VECTORS) to step toward water, or `-1` when at a
-   * drinking spot or no path exists.
+   * Direction index (into DIR_VECTORS) to step toward the nearest source, or
+   * `-1` when already at a source or no path exists.
    */
   readonly dir: Int8Array;
 }
 
 /**
- * Precompute, once, a static flow-field pointing every walkable tile toward its
- * nearest drinking spot (a land tile adjacent to water). Agents seeking water
- * just follow the arrow in their tile — no per-agent pathfinding. Valid while
- * water is static (true in M1).
+ * Multi-source BFS over walkable land from every tile where `isSource` returns
+ * true. Produces a flow-field — each walkable tile's distance to, and step
+ * direction toward, its nearest source. Agents follow the arrow; no per-agent
+ * pathfinding.
  */
-export function computeWaterFlow(map: TerrainMap): WaterFlow {
+function bfsFlow(map: TerrainMap, isSource: (x: number, y: number, i: number) => boolean): FlowField {
   const n = MAP_W * MAP_H;
   const dist = new Int32Array(n).fill(-1);
   const dir = new Int8Array(n).fill(-1);
@@ -38,11 +38,10 @@ export function computeWaterFlow(map: TerrainMap): WaterFlow {
   let head = 0;
   let tail = 0;
 
-  // Sources: walkable tiles adjacent to water (distance 0).
   for (let y = 0; y < MAP_H; y++) {
     for (let x = 0; x < MAP_W; x++) {
-      if (isPassable(map, x, y) && adjacentToWater(map, x, y)) {
-        const i = tileIndex(x, y);
+      const i = tileIndex(x, y);
+      if (isPassable(map, x, y) && isSource(x, y, i)) {
         dist[i] = 0;
         queue[tail++] = i;
       }
@@ -63,12 +62,29 @@ export function computeWaterFlow(map: TerrainMap): WaterFlow {
       if (dist[ni] !== -1)
         continue;
       dist[ni] = d + 1;
-      // We expanded from `i` to `ni` in direction k; the step from `ni` back
-      // toward water is the opposite direction.
+      // Expanded from `i` to `ni` in direction k; the step from `ni` back
+      // toward the source is the opposite direction.
       dir[ni] = (k + 2) % 4;
       queue[tail++] = ni;
     }
   }
 
   return { dist, dir };
+}
+
+/**
+ * Static flow-field toward the nearest drinking spot (a walkable tile adjacent
+ * to water). Valid while water is static.
+ */
+export function computeWaterFlow(map: TerrainMap): FlowField {
+  return bfsFlow(map, (x, y) => adjacentToWater(map, x, y));
+}
+
+/**
+ * Flow-field toward the nearest tile currently holding food. Rebuilt
+ * periodically as bushes deplete and regrow (see the sim loop). Sources are
+ * walkable tiles with `amount[i] > 0` — agents stand on the food to eat it.
+ */
+export function computeFoodFlow(map: TerrainMap, amount: Uint16Array): FlowField {
+  return bfsFlow(map, (_x, _y, i) => amount[i] > 0);
 }

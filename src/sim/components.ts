@@ -27,6 +27,8 @@ export const Action = {
   SeekWater: 2,
   Drink: 3,
   Rest: 4,
+  SeekFood: 5,
+  Eat: 6,
 } as const;
 export type ActionId = (typeof Action)[keyof typeof Action];
 

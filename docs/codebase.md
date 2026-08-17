@@ -10,18 +10,19 @@ src/
     components.ts      Component defs (Position re-export, Needs, Brain) + Action union + AgentTag.
     context.ts         SimContext handed to every system each tick.
     map.ts             Terrain kinds, deterministic generation, tile helpers.
-    flowfield.ts       Static multi-source BFS "flow-field" toward nearest water.
+    flowfield.ts       Multi-source BFS flow-fields (static water, rebuilt food).
+    food.ts            Dynamic food layer (bush amounts + regrow timers).
     simulation.ts      createSimulation(): world + systems + spawn; step()/population()/stateHash().
     hash.ts            32-bit world-state hash for determinism checks.
-    systems/           One file per system; index.ts exports SYSTEMS in order.
+    systems/           One file per system (needs, decision, movement, consume, food, death); index.ts orders SYSTEMS.
   render/              Canvas 2D drawing — DOM.
     camera.ts          Pan/zoom view + world<->screen transforms.
     terrain-cache.ts   Rasterizes static terrain to an offscreen canvas once.
-    render.ts          Blits terrain + draws culled agents (colour by action).
+    render.ts          Blits terrain + food overlay + culled agents (colour by action).
   ui/
     overlay.ts         HUD (tick/pop/fps), speed controls, inspect panel.
 test/
-  determinism.test.ts  Same-seed hash equality, seed divergence, survival.
+  determinism.test.ts  Determinism (incl. food), seed divergence, survival, food loop + starvation.
 docs/
   plans/               Short-term milestone plans (moved to plans/done/ when complete).
 ```

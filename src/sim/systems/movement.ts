@@ -9,8 +9,8 @@ import { DIR_VECTORS } from '../flowfield';
 import { isPassable, tileIndex } from '../map';
 
 /**
- * Advance each agent toward its goal. Water-seekers follow the precomputed
- * static flow-field (no per-agent pathfinding); wanderers step straight at
+ * Advance each agent toward its goal. Water- and food-seekers follow their
+ * precomputed flow-fields (no per-agent pathfinding); wanderers step straight at
  * their target. Movement is blocked by impassable tiles.
  */
 export const movementSystem: SchedulableSystem<SimContext> = {
@@ -19,7 +19,7 @@ export const movementSystem: SchedulableSystem<SimContext> = {
   run(ctx) {
     const brains = ctx.world.getStore(BrainDef);
     const positions = ctx.world.getStore(PositionDef);
-    const { flow, terrain } = ctx;
+    const { flow, foodFlow, terrain } = ctx;
 
     for (const [id, b] of brains) {
       const p = positions.get(id)!;
@@ -36,6 +36,20 @@ export const movementSystem: SchedulableSystem<SimContext> = {
           continue;
         }
         const v = DIR_VECTORS[flow.dir[ti]];
+        stepBy(p, v[0] * AGENT_SPEED, v[1] * AGENT_SPEED, terrain);
+      }
+      else if (b.action === Action.SeekFood) {
+        const ti = tileIndex(Math.floor(p.x), Math.floor(p.y));
+        const d = foodFlow.dist[ti];
+        if (d === 0) {
+          b.action = Action.Eat;
+          continue;
+        }
+        if (d < 0) {
+          b.action = Action.Idle;
+          continue;
+        }
+        const v = DIR_VECTORS[foodFlow.dir[ti]];
         stepBy(p, v[0] * AGENT_SPEED, v[1] * AGENT_SPEED, terrain);
       }
       else if (b.action === Action.Wander) {

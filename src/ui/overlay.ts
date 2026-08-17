@@ -24,6 +24,8 @@ const ACTION_NAMES: Record<number, string> = {
   [Action.SeekWater]: 'Seek water',
   [Action.Drink]: 'Drink',
   [Action.Rest]: 'Rest',
+  [Action.SeekFood]: 'Seek food',
+  [Action.Eat]: 'Eat',
 };
 
 export function createOverlay(parent: HTMLElement, onSetSpeed: (speed: number) => void): OverlayHandles {

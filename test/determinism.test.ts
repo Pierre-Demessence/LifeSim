@@ -34,3 +34,22 @@ describe('simulation behaviour', () => {
     expect(sim.population()).toBeGreaterThan(start * 0.5);
   });
 });
+
+describe('food (M2)', () => {
+  it('agents survive long-term when food is available', () => {
+    // 2000 ticks is long enough that hunger alone would kill everyone if they
+    // never ate — surviving proves the food loop closes.
+    const sim = createSimulation(1337, 800);
+    const start = sim.population();
+    for (let i = 0; i < 2000; i++)
+      sim.step();
+    expect(sim.population()).toBeGreaterThan(start * 0.5);
+  });
+
+  it('with no food, hunger eventually kills the population', () => {
+    const sim = createSimulation(1337, 400, 0); // bushFraction 0 → no bushes
+    for (let i = 0; i < 2500; i++)
+      sim.step();
+    expect(sim.population()).toBeLessThan(400 * 0.2);
+  });
+});

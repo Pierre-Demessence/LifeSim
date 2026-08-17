@@ -1,18 +1,19 @@
 import type { SchedulableSystem } from '@pierre/ecs/scheduler';
 import type { RandomFn } from '@pierre/ecs/modules/rng';
 
-import type { Brain } from '../components';
+import type { ActionId, Brain } from '../components';
 import type { SimContext } from '../context';
 import type { TerrainMap } from '../map';
 
-import { ARRIVE_EPS, ENERGY_REST, THIRST_SEEK, WANDER_RADIUS } from '../../config';
+import { ARRIVE_EPS, ENERGY_REST, HUNGER_SEEK, THIRST_SEEK, WANDER_RADIUS } from '../../config';
 import { Action, BrainDef, NeedsDef, PositionDef } from '../components';
 import { isPassable } from '../map';
 
 /**
- * Utility-style decision: pick the most urgent action from current needs.
- * Priority is thirst → energy → wander. Cheap enough to run every tick for
- * every agent since it only reads a few fields (no world scans).
+ * Utility-style decision: act on the most-urgent need below its threshold
+ * (thirst / hunger / energy), else wander. Ties resolve thirst > hunger >
+ * energy for determinism. Cheap — reads a few fields, no world scans (targets
+ * come from precomputed flow-fields).
  */
 export const decisionSystem: SchedulableSystem<SimContext> = {
   name: 'decision',
@@ -24,17 +25,32 @@ export const decisionSystem: SchedulableSystem<SimContext> = {
     const { terrain, rng } = ctx;
 
     for (const [id, b] of brains) {
-      // Let active recovery finish; drink/rest reset themselves to Idle.
-      if (b.action === Action.Drink || b.action === Action.Rest)
+      // Let active recovery finish; drink/eat/rest reset themselves to Idle.
+      if (b.action === Action.Drink || b.action === Action.Eat || b.action === Action.Rest)
         continue;
 
       const n = needs.get(id)!;
-      if (n.thirst < THIRST_SEEK) {
-        b.action = Action.SeekWater;
-        continue;
+      // Highest positive urgency (threshold − value) wins; strict > keeps the
+      // thirst > hunger > energy tie order deterministic.
+      let urgency = 0;
+      let chosen: ActionId = Action.Idle;
+      const thirstU = THIRST_SEEK - n.thirst;
+      if (thirstU > urgency) {
+        urgency = thirstU;
+        chosen = Action.SeekWater;
       }
-      if (n.energy < ENERGY_REST) {
-        b.action = Action.Rest;
+      const hungerU = HUNGER_SEEK - n.hunger;
+      if (hungerU > urgency) {
+        urgency = hungerU;
+        chosen = Action.SeekFood;
+      }
+      const energyU = ENERGY_REST - n.energy;
+      if (energyU > urgency) {
+        urgency = energyU;
+        chosen = Action.Rest;
+      }
+      if (chosen !== Action.Idle) {
+        b.action = chosen;
         continue;
       }
 

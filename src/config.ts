@@ -27,7 +27,7 @@ export const NEEDS_MAX = 100;
 
 export const THIRST_DECAY = 0.12; // ~14 min-of-sim to empty from full at 10 Hz
 export const ENERGY_DECAY = 0.05;
-export const HUNGER_DECAY = 0.02; // shown + decays, but not lethal in M1 (no food yet)
+export const HUNGER_DECAY = 0.08; // now lethal in M2; refilled by eating
 
 /** Act on a need once it drops below these thresholds. */
 export const THIRST_SEEK = 45;
@@ -48,3 +48,19 @@ export const ARRIVE_EPS = 0.5;
 // --- Death -----------------------------------------------------------------
 /** A lethal need stuck at 0 for this many consecutive ticks kills the agent. */
 export const DEATH_GRACE_TICKS = 120;
+
+// --- Food (M2) -------------------------------------------------------------
+/** Act on hunger once it drops below this threshold. */
+export const HUNGER_SEEK = 45;
+/** Per-tick hunger refill while eating. */
+export const EAT_RATE = 4;
+/** Per-tick food units consumed from a bush while eating. */
+export const EAT_CONSUME = 3;
+/** Food units a full bush holds. */
+export const BUSH_CAPACITY = 60;
+/** Ticks for a depleted bush to regrow. */
+export const FOOD_REGROW_TICKS = 600;
+/** Fraction of grass tiles that start as bushes. */
+export const BUSH_FRACTION = 0.02;
+/** Rebuild the food flow-field every N ticks (food is dynamic). */
+export const FOOD_FLOW_REBUILD_TICKS = 15;

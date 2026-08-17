@@ -1,5 +1,7 @@
 import type { EcsWorld } from '@pierre/ecs';
 
+import type { FoodLayer } from './food';
+
 import { BrainDef, NeedsDef, PositionDef } from './components';
 
 function mix(h: number, v: number): number {
@@ -12,7 +14,7 @@ function mix(h: number, v: number): number {
  * stable across runs. Floats are quantized to 0.01 to stay robust to trivial
  * rounding. Used by the determinism test — same seed must yield the same hash.
  */
-export function computeStateHash(world: EcsWorld): number {
+export function computeStateHash(world: EcsWorld, food?: FoodLayer): number {
   const brains = world.getStore(BrainDef);
   const needs = world.getStore(NeedsDef);
   const positions = world.getStore(PositionDef);
@@ -30,6 +32,20 @@ export function computeStateHash(world: EcsWorld): number {
     h = mix(h, Math.round(n.hunger * 100));
     h = mix(h, Math.round(n.energy * 100));
     h = mix(h, b.action);
+  }
+
+  if (food) {
+    const { amount, regrowAt } = food;
+    for (let i = 0; i < amount.length; i++) {
+      if (amount[i] !== 0) {
+        h = mix(h, i);
+        h = mix(h, amount[i]);
+      }
+      if (regrowAt[i] >= 0) {
+        h = mix(h, i ^ 0x55);
+        h = mix(h, regrowAt[i]);
+      }
+    }
   }
   return h >>> 0;
 }

@@ -1,13 +1,15 @@
 import type { SimContext } from './context';
-import type { WaterFlow } from './flowfield';
+import type { FlowField } from './flowfield';
+import type { FoodLayer } from './food';
 import type { TerrainMap } from './map';
 
 import { EcsWorld, Scheduler } from '@pierre/ecs';
 import { makeSeededRng } from '@pierre/ecs/modules/rng';
 
-import { INITIAL_AGENTS, NEEDS_MAX, SEED } from '../config';
+import { BUSH_FRACTION, FOOD_FLOW_REBUILD_TICKS, INITIAL_AGENTS, NEEDS_MAX, SEED } from '../config';
 import { Action, AgentTag, BrainDef, NeedsDef, PositionDef } from './components';
-import { computeWaterFlow } from './flowfield';
+import { computeFoodFlow, computeWaterFlow } from './flowfield';
+import { createFoodLayer } from './food';
 import { computeStateHash } from './hash';
 import { generateTerrain, randomPassableTile } from './map';
 import { SYSTEMS } from './systems';
@@ -15,7 +17,8 @@ import { SYSTEMS } from './systems';
 export interface Simulation {
   readonly world: EcsWorld;
   readonly terrain: TerrainMap;
-  readonly flow: WaterFlow;
+  readonly flow: FlowField;
+  readonly food: FoodLayer;
   /** Current tick number (advances by one per `step`). */
   readonly tick: number;
   /** Advance the simulation by one deterministic tick. */
@@ -30,7 +33,11 @@ export interface Simulation {
  * Build a fully-wired, renderer-agnostic simulation. Pure sim (no DOM), so it
  * can be stepped headlessly in tests. Same `seed` → identical run.
  */
-export function createSimulation(seed: number = SEED, agentCount: number = INITIAL_AGENTS): Simulation {
+export function createSimulation(
+  seed: number = SEED,
+  agentCount: number = INITIAL_AGENTS,
+  bushFraction: number = BUSH_FRACTION,
+): Simulation {
   const world = new EcsWorld();
   world.registerComponent(PositionDef);
   world.registerComponent(NeedsDef);
@@ -39,6 +46,7 @@ export function createSimulation(seed: number = SEED, agentCount: number = INITI
 
   const terrain = generateTerrain(seed);
   const flow = computeWaterFlow(terrain);
+  const food = createFoodLayer(terrain, seed, bushFraction);
   // Separate stream from terrain generation so the two stay decorrelated.
   const rng = makeSeededRng((seed + 1) | 0);
 
@@ -66,16 +74,30 @@ export function createSimulation(seed: number = SEED, agentCount: number = INITI
   for (const system of SYSTEMS)
     scheduler.add(system);
 
-  const ctx: SimContext = { world, rng, terrain, flow, tick: 0 };
+  const ctx: SimContext = {
+    world,
+    rng,
+    terrain,
+    flow,
+    food,
+    foodFlow: computeFoodFlow(terrain, food.amount),
+    tick: 0,
+  };
 
   return {
     world,
     terrain,
     flow,
+    food,
     get tick() {
       return ctx.tick;
     },
     step() {
+      // Food is dynamic; refresh its flow-field on a fixed cadence (cheap, and
+      // keeps the rebuild deterministic). The initial field is built at
+      // construction, so tick 0 needs no rebuild.
+      if (ctx.tick > 0 && ctx.tick % FOOD_FLOW_REBUILD_TICKS === 0)
+        ctx.foodFlow = computeFoodFlow(terrain, food.amount);
       scheduler.run(ctx);
       world.endOfTick();
       ctx.tick += 1;
@@ -84,7 +106,7 @@ export function createSimulation(seed: number = SEED, agentCount: number = INITI
       return agents.size;
     },
     stateHash() {
-      return computeStateHash(world);
+      return computeStateHash(world, food);
     },
   };
 }

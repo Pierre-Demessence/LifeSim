@@ -12,14 +12,14 @@ import { BrainDef, NeedsDef } from '../components';
  */
 export const deathSystem: SchedulableSystem<SimContext> = {
   name: 'death',
-  runAfter: ['drink', 'rest'],
+  runAfter: ['drink', 'rest', 'eat'],
   run(ctx) {
     const brains = ctx.world.getStore(BrainDef);
     const needs = ctx.world.getStore(NeedsDef);
     for (const [id, b] of brains) {
       const n = needs.get(id)!;
-      // Hunger becomes lethal in M2 once food sources exist.
-      const critical = n.thirst <= 0 || n.energy <= 0;
+      // All three needs are lethal once empty past the grace period.
+      const critical = n.thirst <= 0 || n.hunger <= 0 || n.energy <= 0;
       if (critical) {
         b.sinceEmptyTicks += 1;
         if (b.sinceEmptyTicks >= DEATH_GRACE_TICKS)
