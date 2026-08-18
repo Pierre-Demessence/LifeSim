@@ -61,9 +61,14 @@ simulating if it changes something the viewer can see.
 ## Presentation & observation
 
 - [ ] **Chronicle / history log** — record notable events (a chief elected, a war, a great forager dies) as readable stories.
-- [ ] **Statistics & graphs** — population, per-group, food over time.
+- [x] **Statistics & graphs** — delivered as the observability panel: population (per species), activity mix by species, deaths by cause, and a live event ticker. (Later: per-group breakdowns, food over time.)
 - [ ] **Named agents & groups** — so the viewer can follow individuals and tribes.
 - [ ] **God-tools (optional)** — light poke-the-sim powers (drop food, cause drought, bless an agent).
+
+## Tooling & dev
+
+- [x] **Movable window UI (winkit)** — reusable Preact window lib (drag / resize / minimize / close / persisted layout) that hosts the panels; app-agnostic, extraction-ready.
+- [ ] **Runtime map tuning** — a panel of sliders over the world-generation knobs (biome scale, sea level, rivers, counts…) with live regenerate and save/load presets, to dial in good maps fast.
 
 ## Coordination techniques (implementation)
 
