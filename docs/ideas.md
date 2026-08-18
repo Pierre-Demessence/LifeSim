@@ -1,0 +1,68 @@
+# Ideas backlog
+
+Speculative mechanics and features that *could* realize the [vision](vision.md).
+Nothing here is committed — each item is a candidate to be specced, adopted, or
+dropped. Committed features live in [features.md](features.md); ordered build
+priorities will live in a future roadmap.
+
+Every item must pass the **observability rule** (see the vision): only worth
+simulating if it changes something the viewer can see.
+
+## Progression & tech
+
+- [ ] **Struggle → surplus → innovation loop** — scarcity = survival only; a banked surplus frees time to innovate, socialize, reproduce; a crash resets it. The emergent engine of the low-tech-to-progression arc.
+- [ ] **Tech unlocks by doing** — digging stick → spear → fire → shelter → farming → pottery/storage, each a visible new action.
+- [ ] **Fire** — cook food (better nutrition) and gain night safety.
+- [ ] **Farming** — plant and tend bushes for controlled food instead of foraging.
+- [ ] **Eras** — nomadic foraging → settled camp → village → town, gated by population + surplus + tech.
+
+## Survival & food
+
+- [ ] **Food tiers** — berries (low, safe) / roots (low, reliable) / meat (high, risky hunt) / fish (medium) / cooked (bonus once fire exists) / honey (mood). Better food → faster recovery, better mood, healthier offspring.
+- [ ] **Spoilage** — meat spoils fast → pressure to eat, store, or preserve it quickly.
+- [ ] **Preservation** — smoking/drying to store meat longer.
+
+## Social & relationships
+
+- [ ] **Opinion edges** — each agent remembers how it feels about others, nudged by shared events (ate together +, helped +, stole −, kin +). Friends cluster; enemies avoid.
+- [ ] **Families / kinship** — parents, children, siblings tracked; kin bias cooperation.
+- [ ] **Inherited opinions** — a child inherits a parent's friends *and* enemies → feuds that span generations.
+- [ ] **Traits** — brave/cowardly, generous/greedy, loner/social…; bias decisions → visible personality; inherited.
+- [ ] **Mood meter** — needs + social + events; low mood → wander off, refuse work, pick fights, or leave the tribe.
+
+## Groups, tribes & leadership
+
+- [ ] **Emergent tribes** — clusters of near + friendly + related agents coalesce into a named, coloured group with a territory.
+- [ ] **Prestige-based chief** — the highest-prestige agent (age, strength, provisioning, allies) becomes leader.
+- [ ] **Group goals** — the chief sets a shared goal (migrate, defend, stockpile) that others weight into their own decisions.
+- [ ] **Deference trait + schism** — bold/low-deference agents ignore the chief and splinter into a new tribe.
+
+## Economy & labour
+
+- [ ] **Role specialization** — agents drift into forager/hunter/water-carrier/builder by aptitude + group need.
+- [ ] **Sharing vs. hoarding** — generous agents give surplus to kin/friends and gain prestige; greedy ones hoard.
+- [ ] **Communal stockpile** — a shared food/resource pile (worth raiding).
+- [ ] **Barter / trade** — exchange of surplus goods between agents or groups.
+
+## Conflict
+
+- [ ] **Resource competition** — groups contest territory, water, and food.
+- [ ] **Raids & fights** — attacks on rival stockpiles or territory; deaths.
+- [ ] **Feuds & alliances** — remembered enemies drive feuds; friendly groups ally.
+
+## Life cycle & inheritance
+
+- [ ] **Age stages** — child → adult → elder, visibly different (size).
+- [ ] **Children need care** — can't work, must be provisioned → families matter.
+- [ ] **Elders** — frail but hold knowledge (boost tech).
+
+## Presentation & observation
+
+- [ ] **Chronicle / history log** — record notable events (a chief elected, a war, a great forager dies) as readable stories.
+- [ ] **Statistics & graphs** — population, per-group, food over time.
+- [ ] **Named agents & groups** — so the viewer can follow individuals and tribes.
+- [ ] **God-tools (optional)** — light poke-the-sim powers (drop food, cause drought, bless an agent).
+
+## Coordination techniques (implementation)
+
+- [ ] **Stigmergy / trails** — agents coordinate by leaving marks in the world (SimAnt-style pheromone trails) rather than explicit messaging — cheap and observable.

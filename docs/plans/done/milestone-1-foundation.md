@@ -1,7 +1,5 @@
 # Milestone 1 — Foundation: map, wandering agents, needs, death
 
-_Last updated: 2026-08-16 · Owner: Pierre_
-
 Status: **complete** (2026-08-16) — playtest confirmed. Archived in
 `docs/plans/done/`.
 

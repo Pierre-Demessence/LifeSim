@@ -2,7 +2,8 @@
 
 | Doc | Purpose |
 | --- | --- |
-| [vision.md](vision.md) | Project direction: god-observer positioning, design pillars, and the emergent-mechanics direction. |
+| [vision.md](vision.md) | Project direction: god-observer positioning and design pillars. |
+| [ideas.md](ideas.md) | Backlog of speculative mechanics/features (checkbox list) — candidates, not commitments. |
 | [tech-stack.md](tech-stack.md) | Languages, runtimes, tooling, and minimum versions. |
 | [codebase.md](codebase.md) | Directory map, conventions, and where to add new code. |
 | [features.md](features.md) | Product-level feature list and milestone roadmap. |

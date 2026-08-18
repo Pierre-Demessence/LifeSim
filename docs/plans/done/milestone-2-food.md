@@ -1,7 +1,5 @@
 # Milestone 2 — Food & eating: closing the hunger loop
 
-_Last updated: 2026-08-16 · Owner: Pierre_
-
 Status: **complete** (2026-08-16) — green (tsc + 5/5 tests + build), peer-reviewed
 LGTM. Archived in `docs/plans/done/`.
 

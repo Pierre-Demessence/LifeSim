@@ -1,8 +1,7 @@
 # Simulation literature — research notes & verdicts for LifeSim
 
-_Last updated: 2026-08-17. Original sources verified 2026-08-16; the Theme 6
-Steam sources verified 2026-08-17. Every claim carries a source link; a claim
-without one is flagged as unverified._
+_Every claim carries a source link; a claim without one is flagged as
+unverified._
 
 Purpose: distil prior art (technical + design) into **actionable "adopt / avoid /
 defer" verdicts for LifeSim**, tied to our milestones (M1 = current foundation,
@@ -48,12 +47,12 @@ decision aid, not a literature review — read the verdict blocks first.
    7 levels/tile — and is famously CPU-bound. ([Wikipedia,
    DF](https://en.wikipedia.org/wiki/Dwarf_Fortress)) Model individual _elements_
    deeply only where it pays; keep the masses shallow.
-7. **Positioning: god-observer, not colony-manager.** LifeSim's headline
-   comparison has moved from DF / RimWorld / Song-of-Syx (player-directed
-   colonies) to the observe-and-nudge sandboxes — WorldBox, Ages of Conflict,
-   Fantasy World Manager — where you set up a world and watch it self-organize.
-   The distinctive bet is bottom-up _individual_ depth those references lack.
-   (See Theme 6 and [vision.md](../vision.md).)
+7. **Positioning: god-observer, not colony-manager.** LifeSim sits in the
+   observe-and-nudge sandbox lineage — WorldBox, Ages of Conflict, Fantasy World
+   Manager — where you set up a world and watch it self-organize, rather than the
+   player-directed colony lineage (DF / RimWorld / Song of Syx). The distinctive
+   bet is bottom-up _individual_ depth those references lack. (See Theme 6 and
+   [vision.md](../vision.md).)
 
 ---
 
@@ -160,7 +159,7 @@ decision aid, not a literature review — read the verdict blocks first.
 - Hybrids exist: "Building Utility Decisions into Your Existing Behavior Tree"
   repurposes BT selectors to use utility math. ([Wikipedia, Utility
   system](https://en.wikipedia.org/wiki/Utility_system))
-- **GOAP (goal-oriented action planning)** — _unverified this session_ (Jeff
+- **GOAP (goal-oriented action planning)** — _unverified_ (Jeff
   Orkin's canonical page failed to load). Widely documented as a planner that
   searches an action space to reach a goal (F.E.A.R., 2005). Treat as further
   reading; do not implement from memory without re-verifying a source.
@@ -285,11 +284,10 @@ decision aid, not a literature review — read the verdict blocks first.
 
 ## Theme 6 — The god-observer sandbox lineage (positioning)
 
-**Framing:** LifeSim's headline comparison has shifted from the
-colony-management lineage (DF / RimWorld / Song of Syx, where the player gives
-orders) to the **observe-and-nudge** lineage — set up a world, then watch it run.
-This theme captures the three reference games that define that lineage and what
-to take from each.
+**Framing:** LifeSim sits in the **observe-and-nudge** lineage — set up a world,
+then watch it run — rather than the colony-management lineage (DF / RimWorld /
+Song of Syx, where the player gives orders). This theme captures the three
+reference games that define that lineage and what to take from each.
 
 **Findings**
 
@@ -353,10 +351,10 @@ to take from each.
 | 14 | [Steam — Ages of Conflict](https://store.steampowered.com/app/2186320/Ages_of_Conflict_World_War_Simulator/) | observe-not-strategy, recorded history |
 | 15 | [Steam — Fantasy World Manager](https://store.steampowered.com/app/3447280/Fantasy_World_Manager/) | world-observing tool, authored content |
 
-**Not verified this session:** GOAP (Jeff Orkin's page 404'd) — treat as further
+**Not verified:** GOAP (Jeff Orkin's page 404'd) — treat as further
 reading; re-verify from source before implementing.
 
-**Further reading (not fetched this session):** **Sugarscape** (already source #8)
+**Further reading (not yet fetched):** **Sugarscape** (already source #8)
 as the academic template for emergent tribes / trade / migration from simple
 agents; **SimAnt** (stigmergy — pheromone trails as cheap indirect coordination);
 **Dawn of Man / The Universim / Sapiens** (the low-tech→progression arc);

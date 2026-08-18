@@ -1,9 +1,3 @@
----
-last-updated: 2026-08-17
-applicable: ['**']
-owner: Pierre
----
-
 # Agent operational notes — LifeSim
 
 Concise, machine-oriented facts for AI agents working in this repo. Read on
