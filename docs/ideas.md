@@ -67,4 +67,5 @@ simulating if it changes something the viewer can see.
 
 ## Coordination techniques (implementation)
 
+- [ ] **Field of view + shared knowledge** — creatures reveal nearby tiles/resources within a sight radius; discoveries feed a per-group "known map" (a short list of discovered resource *points*, not a per-agent grid). Navigation targets come from the known set (a flow-field whose sources are discovered tiles), so an unmet need with no known satisfier triggers *exploration* instead of a beeline. Realizes the no-omniscience rule; the knowledge-passing cousin of stigmergy. (Tier B / pathfinding gate.)
 - [ ] **Stigmergy / trails** — agents coordinate by leaving marks in the world (SimAnt-style pheromone trails) rather than explicit messaging — cheap and observable.

@@ -67,6 +67,18 @@ This is the same "model individual elements only where it pays" discipline the
 research doc draws from Dwarf Fortress — restated as a hard filter for new
 mechanics.
 
+### The no-omniscience rule
+
+> Creatures know only what they (or their group) have **discovered.**
+
+Information — where water, food, danger and allies are — is a first-class
+resource: found by exploring, remembered, and shared, not handed out globally.
+This is what makes exploration, discovery spreading through a group, and fatal
+isolation into emergent stories rather than mechanics. It also reframes
+navigation: a creature heads for a **known** target, so an unmet need with no
+known satisfier means *explore*, not beeline. (Realized by the field-of-view /
+shared-knowledge mechanic in [ideas.md](ideas.md).)
+
 ### Depth × count is a fixed budget
 
 Per-agent per-tick work stays lean so the sim can hold thousands. Relationship

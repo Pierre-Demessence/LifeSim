@@ -41,7 +41,11 @@ does not change the order — it just means those steps are ahead.
    - **Gate — spatial index + A\*:** decide *when* to enable a spatial index and A\*
      for single *moving* targets (fleeing prey, a chosen enemy). It is the
      prerequisite for animals and for neighbour-queries (relationships, herding),
-     and enabling it changes how movement writes to the world.
+     and enabling it changes how movement writes to the world. **Likely
+     direction:** knowledge-based navigation — creatures head for *discovered*
+     targets (field-of-view + a shared team map feed the flow-field's sources)
+     rather than an omniscient global search. See the no-omniscience rule in
+     [vision.md](vision.md) and the field-of-view mechanic in [ideas.md](ideas.md).
 4. **Reproduction, aging, life-cycle** *(plumbing)* — with anti-extinction
    safeguards. Unlocks *two* later tiers: animal population dynamics **and** the
    whole social-history layer (no generations → no families, feuds, or history).
@@ -72,7 +76,8 @@ does not change the order — it just means those steps are ahead.
 - **Unified creature model** (people + animals = one substrate, different
   components) — before step 7 (animals).
 - **Spatial index + A\* timing** — before steps 7 (animals) and 8 (neighbour-query
-  social).
+  social). Likely realized as knowledge-based navigation (field-of-view + a
+  shared team map feeding the flow-field), per the no-omniscience rule.
 
 ## Parked (pull in when it bites)
 
