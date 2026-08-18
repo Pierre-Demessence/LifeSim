@@ -2,8 +2,8 @@
 
 Speculative mechanics and features that *could* realize the [vision](vision.md).
 Nothing here is committed — each item is a candidate to be specced, adopted, or
-dropped. Committed features live in [features.md](features.md); ordered build
-priorities will live in a future roadmap.
+dropped. Committed features live in [features.md](features.md); the ordered build
+order lives in [roadmap.md](roadmap.md).
 
 Every item must pass the **observability rule** (see the vision): only worth
 simulating if it changes something the viewer can see.
@@ -15,6 +15,7 @@ simulating if it changes something the viewer can see.
 - [ ] **Fire** — cook food (better nutrition) and gain night safety.
 - [ ] **Farming** — plant and tend bushes for controlled food instead of foraging.
 - [ ] **Eras** — nomadic foraging → settled camp → village → town, gated by population + surplus + tech.
+- [ ] **Processing chains** — raw → refined goods (e.g. wheat → flour → bread) and tools that speed tasks.
 
 ## Survival & food
 
@@ -43,6 +44,7 @@ simulating if it changes something the viewer can see.
 - [ ] **Sharing vs. hoarding** — generous agents give surplus to kin/friends and gain prestige; greedy ones hoard.
 - [ ] **Communal stockpile** — a shared food/resource pile (worth raiding).
 - [ ] **Barter / trade** — exchange of surplus goods between agents or groups.
+- [ ] **Buildings & structures** — placeable structures with effects (storage, shelter, workshops) that labour builds.
 
 ## Conflict
 

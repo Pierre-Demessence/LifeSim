@@ -4,6 +4,7 @@
 | --- | --- |
 | [vision.md](vision.md) | Project direction: god-observer positioning and design pillars. |
 | [ideas.md](ideas.md) | Backlog of speculative mechanics/features (checkbox list) — candidates, not commitments. |
+| [roadmap.md](roadmap.md) | Ordered build order — what to build in what order, with the architecture gates. |
 | [tech-stack.md](tech-stack.md) | Languages, runtimes, tooling, and minimum versions. |
 | [codebase.md](codebase.md) | Directory map, conventions, and where to add new code. |
 | [features.md](features.md) | Product-level feature list and milestone roadmap. |
