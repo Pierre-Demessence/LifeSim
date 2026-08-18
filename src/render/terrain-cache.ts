@@ -1,31 +1,39 @@
-import type { TerrainMap } from '../sim/map';
+import type { WorldMap } from '../sim/map';
 
-import { Terrain } from '../sim/map';
+import { Biome } from '../sim/map';
 
 const COLORS: Record<number, readonly [number, number, number]> = {
-  [Terrain.Grass]: [74, 103, 65],
-  [Terrain.Water]: [47, 111, 176],
-  [Terrain.Dirt]: [107, 86, 54],
-  [Terrain.Tree]: [36, 69, 31],
+  [Biome.Ocean]: [47, 96, 150],
+  [Biome.Beach]: [201, 186, 129],
+  [Biome.Grassland]: [104, 141, 72],
+  [Biome.Forest]: [46, 88, 48],
+  [Biome.Desert]: [204, 178, 110],
+  [Biome.Tundra]: [214, 222, 226],
+  [Biome.Mountain]: [122, 120, 124],
 };
 
 /**
- * Rasterize the static terrain to a 1px-per-tile offscreen canvas once. The
- * render loop blits (and scales) this each frame instead of redrawing 65k tiles.
+ * Rasterize the static world to a 1px-per-tile offscreen canvas once. The
+ * render loop blits (and scales) this each frame instead of redrawing every
+ * tile. Land is shaded subtly by elevation for a sense of relief.
  */
-export function buildTerrainCanvas(map: TerrainMap): HTMLCanvasElement {
+export function buildTerrainCanvas(map: WorldMap): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = map.w;
   canvas.height = map.h;
   const g = canvas.getContext('2d')!;
   const img = g.createImageData(map.w, map.h);
   const data = img.data;
-  for (let i = 0; i < map.tiles.length; i++) {
-    const c = COLORS[map.tiles[i]] ?? COLORS[Terrain.Grass];
+  const { biome, elevation } = map;
+  for (let i = 0; i < biome.length; i++) {
+    const b = biome[i];
+    const c = COLORS[b] ?? COLORS[Biome.Grassland];
+    // Subtle relief: ocean stays flat, land brightens with height.
+    const shade = b === Biome.Ocean ? 1 : 0.85 + (elevation[i] / 255) * 0.3;
     const o = i * 4;
-    data[o] = c[0];
-    data[o + 1] = c[1];
-    data[o + 2] = c[2];
+    data[o] = Math.min(255, c[0] * shade);
+    data[o + 1] = Math.min(255, c[1] * shade);
+    data[o + 2] = Math.min(255, c[2] * shade);
     data[o + 3] = 255;
   }
   g.putImageData(img, 0, 0);

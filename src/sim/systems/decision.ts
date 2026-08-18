@@ -3,7 +3,7 @@ import type { RandomFn } from '@pierre/ecs/modules/rng';
 
 import type { ActionId, Brain } from '../components';
 import type { SimContext } from '../context';
-import type { TerrainMap } from '../map';
+import type { WorldMap } from '../map';
 
 import { ARRIVE_EPS, ENERGY_REST, HUNGER_SEEK, THIRST_SEEK, WANDER_RADIUS } from '../../config';
 import { Action, BrainDef, NeedsDef, PositionDef } from '../components';
@@ -65,7 +65,7 @@ export const decisionSystem: SchedulableSystem<SimContext> = {
   },
 };
 
-function pickWanderTarget(b: Brain, ox: number, oy: number, terrain: TerrainMap, rng: RandomFn): void {
+function pickWanderTarget(b: Brain, ox: number, oy: number, terrain: WorldMap, rng: RandomFn): void {
   for (let attempt = 0; attempt < 8; attempt++) {
     const tx = Math.floor(ox + (rng() * 2 - 1) * WANDER_RADIUS);
     const ty = Math.floor(oy + (rng() * 2 - 1) * WANDER_RADIUS);

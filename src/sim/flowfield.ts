@@ -1,4 +1,4 @@
-import type { TerrainMap } from './map';
+import type { WorldMap } from './map';
 
 import { MAP_H, MAP_W } from '../config';
 import { adjacentToWater, isPassable, tileIndex } from './map';
@@ -30,7 +30,7 @@ export interface FlowField {
  * direction toward, its nearest source. Agents follow the arrow; no per-agent
  * pathfinding.
  */
-function bfsFlow(map: TerrainMap, isSource: (x: number, y: number, i: number) => boolean): FlowField {
+function bfsFlow(map: WorldMap, isSource: (x: number, y: number, i: number) => boolean): FlowField {
   const n = MAP_W * MAP_H;
   const dist = new Int32Array(n).fill(-1);
   const dir = new Int8Array(n).fill(-1);
@@ -76,7 +76,7 @@ function bfsFlow(map: TerrainMap, isSource: (x: number, y: number, i: number) =>
  * Static flow-field toward the nearest drinking spot (a walkable tile adjacent
  * to water). Valid while water is static.
  */
-export function computeWaterFlow(map: TerrainMap): FlowField {
+export function computeWaterFlow(map: WorldMap): FlowField {
   return bfsFlow(map, (x, y) => adjacentToWater(map, x, y));
 }
 
@@ -85,6 +85,6 @@ export function computeWaterFlow(map: TerrainMap): FlowField {
  * periodically as bushes deplete and regrow (see the sim loop). Sources are
  * walkable tiles with `amount[i] > 0` — agents stand on the food to eat it.
  */
-export function computeFoodFlow(map: TerrainMap, amount: Uint16Array): FlowField {
+export function computeFoodFlow(map: WorldMap, amount: Uint16Array): FlowField {
   return bfsFlow(map, (_x, _y, i) => amount[i] > 0);
 }

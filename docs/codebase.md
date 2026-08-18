@@ -9,7 +9,8 @@ src/
   sim/                 Pure simulation — NO DOM. Unit-testable in isolation.
     components.ts      Component defs (Position re-export, Needs, Brain) + Action union + AgentTag.
     context.ts         SimContext handed to every system each tick.
-    map.ts             Terrain kinds, deterministic generation, tile helpers.
+    noise.ts           Deterministic value noise + fBm (chunk-ready, pure).
+    map.ts             Biomes + elevation/temperature/moisture fields, world generation, tile helpers.
     flowfield.ts       Multi-source BFS flow-fields (static water, rebuilt food).
     food.ts            Dynamic food layer (bush amounts + regrow timers).
     simulation.ts      createSimulation(): world + systems + spawn; step()/population()/stateHash().
@@ -17,12 +18,13 @@ src/
     systems/           One file per system (needs, decision, movement, consume, food, death); index.ts orders SYSTEMS.
   render/              Canvas 2D drawing — DOM.
     camera.ts          Pan/zoom view + world<->screen transforms.
-    terrain-cache.ts   Rasterizes static terrain to an offscreen canvas once.
+    terrain-cache.ts   Rasterizes the static world (biome colours + elevation shading) to an offscreen canvas once.
     render.ts          Blits terrain + food overlay + culled agents (colour by action).
   ui/
     overlay.ts         HUD (tick/pop/fps), speed controls, inspect panel.
 test/
   determinism.test.ts  Determinism (incl. food), seed divergence, survival, food loop + starvation.
+  worldgen.test.ts     Noise + world-generation determinism, biome diversity, water reachability.
 docs/
   plans/               Short-term milestone plans (moved to plans/done/ when complete).
 ```
@@ -53,5 +55,6 @@ docs/
   `SYSTEMS` with the right `runAfter`.
 - **New agent data** → add a `ComponentDef` in `sim/components.ts` and register
   it in `createSimulation`.
-- **New terrain/resource** → extend `Terrain` in `sim/map.ts` and its colour in
-  `render/terrain-cache.ts`.
+- **New biome/resource** → extend `Biome` (and the `PASSABLE`/`IS_WATER`/
+  `FORAGEABLE` lookups) in `sim/map.ts`, add a colour in
+  `render/terrain-cache.ts`, and classify it in `generateWorld`.

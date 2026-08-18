@@ -1,7 +1,7 @@
 import type { SchedulableSystem } from '@pierre/ecs/scheduler';
 
 import type { SimContext } from '../context';
-import type { TerrainMap } from '../map';
+import type { WorldMap } from '../map';
 
 import { AGENT_SPEED } from '../../config';
 import { Action, BrainDef, PositionDef } from '../components';
@@ -66,7 +66,7 @@ export const movementSystem: SchedulableSystem<SimContext> = {
   },
 };
 
-function stepBy(p: { x: number; y: number }, mx: number, my: number, terrain: TerrainMap): boolean {
+function stepBy(p: { x: number; y: number }, mx: number, my: number, terrain: WorldMap): boolean {
   const nx = p.x + mx;
   const ny = p.y + my;
   if (!isPassable(terrain, Math.floor(nx), Math.floor(ny)))

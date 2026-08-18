@@ -4,8 +4,28 @@
 /** Master seed. Same seed → same run (see docs/plans determinism notes). */
 export const SEED = 1337;
 
-export const MAP_W = 256;
-export const MAP_H = 256;
+export const MAP_W = 512;
+export const MAP_H = 512;
+
+// --- World generation (Tier A) ---------------------------------------------
+// Fields (elevation / temperature / moisture) come from fractal noise, are
+// classified into biomes, then water is carved. Biome size is decoupled from
+// map size so a tiny dev map can still span several biomes.
+
+/** Noise feature size in tiles: bigger = larger biomes, independent of map size. */
+export const BIOME_SCALE = 48;
+/** Normalized elevation (0..1) below which a tile is ocean/sea. */
+export const SEA_LEVEL = 0.38;
+/** Normalized elevation above which a tile is mountain (impassable rock). */
+export const MOUNTAIN_LEVEL = 0.74;
+/** Height band above sea level, next to water, that becomes beach. */
+export const BEACH_BAND = 0.03;
+/** Rivers traced downhill from high-and-wet sources to the sea. */
+export const RIVER_COUNT = 14;
+/** Weight (0..1) of the latitude gradient in temperature vs. pure noise. */
+export const LATITUDE_TEMPERATURE = 0.5;
+/** Island edge-falloff strength (0 = edge-to-edge land, 1 = strong ocean ring). */
+export const ISLAND_FALLOFF = 0.3;
 
 /** Simulation ticks per second. Rendering runs independently at display rate. */
 export const SIM_HZ = 10;

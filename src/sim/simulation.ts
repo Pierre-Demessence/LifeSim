@@ -1,22 +1,22 @@
 import type { SimContext } from './context';
 import type { FlowField } from './flowfield';
 import type { FoodLayer } from './food';
-import type { TerrainMap } from './map';
+import type { WorldMap } from './map';
 
 import { EcsWorld, Scheduler } from '@pierre/ecs';
 import { makeSeededRng } from '@pierre/ecs/modules/rng';
 
-import { BUSH_FRACTION, FOOD_FLOW_REBUILD_TICKS, INITIAL_AGENTS, NEEDS_MAX, SEED } from '../config';
+import { BUSH_FRACTION, FOOD_FLOW_REBUILD_TICKS, INITIAL_AGENTS, MAP_H, MAP_W, NEEDS_MAX, SEED } from '../config';
 import { Action, AgentTag, BrainDef, NeedsDef, PositionDef } from './components';
 import { computeFoodFlow, computeWaterFlow } from './flowfield';
 import { createFoodLayer } from './food';
 import { computeStateHash } from './hash';
-import { generateTerrain, randomPassableTile } from './map';
+import { generateWorld, isPassable, randomPassableTile, tileIndex } from './map';
 import { SYSTEMS } from './systems';
 
 export interface Simulation {
   readonly world: EcsWorld;
-  readonly terrain: TerrainMap;
+  readonly terrain: WorldMap;
   readonly flow: FlowField;
   readonly food: FoodLayer;
   /** Current tick number (advances by one per `step`). */
@@ -44,7 +44,7 @@ export function createSimulation(
   world.registerComponent(BrainDef);
   world.registerTag(AgentTag);
 
-  const terrain = generateTerrain(seed);
+  const terrain = generateWorld(seed);
   const flow = computeWaterFlow(terrain);
   const food = createFoodLayer(terrain, seed, bushFraction);
   // Separate stream from terrain generation so the two stay decorrelated.
@@ -56,7 +56,7 @@ export function createSimulation(
   const agents = world.getTag(AgentTag);
 
   for (let i = 0; i < agentCount; i++) {
-    const tile = randomPassableTile(terrain, rng);
+    const tile = randomReachableTile(terrain, flow, rng);
     const px = tile.x + 0.5;
     const py = tile.y + 0.5;
     const id = world.createEntity();
@@ -109,4 +109,29 @@ export function createSimulation(
       return computeStateHash(world, food);
     },
   };
+}
+
+/**
+ * Pick a passable tile that can actually reach water (finite water-flow
+ * distance), so agents never spawn in a mountain-ringed pocket with no drinking
+ * route. Falls back to any passable tile only on a degenerate (waterless) map.
+ */
+function randomReachableTile(
+  map: WorldMap,
+  flow: FlowField,
+  rng: () => number,
+): { x: number; y: number } {
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const x = Math.floor(rng() * MAP_W);
+    const y = Math.floor(rng() * MAP_H);
+    if (isPassable(map, x, y) && flow.dist[tileIndex(x, y)] >= 0)
+      return { x, y };
+  }
+  for (let y = 0; y < MAP_H; y++) {
+    for (let x = 0; x < MAP_W; x++) {
+      if (isPassable(map, x, y) && flow.dist[tileIndex(x, y)] >= 0)
+        return { x, y };
+    }
+  }
+  return randomPassableTile(map, rng);
 }
