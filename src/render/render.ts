@@ -2,20 +2,11 @@ import type { Simulation } from '../sim/simulation';
 import type { Camera } from './camera';
 
 import { MAP_H, MAP_W } from '../config';
-import { Action, BrainDef, PositionDef } from '../sim/components';
+import { BrainDef, PositionDef, SpeciesIdDef } from '../sim/components';
 import { tileIndex } from '../sim/map';
+import { SPECIES } from '../sim/species';
 
-const ACTION_COLORS: Record<number, string> = {
-  [Action.Idle]: '#d8dde3',
-  [Action.Wander]: '#cdd6a0',
-  [Action.SeekWater]: '#5cc8ff',
-  [Action.Drink]: '#3f8fd0',
-  [Action.Rest]: '#e8c15a',
-  [Action.SeekFood]: '#c0e070',
-  [Action.Eat]: '#6fbf4f',
-};
-
-/** Draw the terrain blit + every visible agent (culled to the viewport). */
+/** Draw the terrain blit + every visible creature (culled to the viewport). */
 export function renderScene(
   ctx2d: CanvasRenderingContext2D,
   canvas: HTMLCanvasElement,
@@ -52,16 +43,17 @@ export function renderScene(
 
   const brains = sim.world.getStore(BrainDef);
   const positions = sim.world.getStore(PositionDef);
+  const speciesIds = sim.world.getStore(SpeciesIdDef);
   const size = Math.max(2, cam.zoom * 0.9);
   const half = size / 2;
 
-  for (const [id, b] of brains) {
+  for (const id of brains.keys()) {
     const p = positions.get(id)!;
     const sx = (p.x - cam.x) * cam.zoom;
     const sy = (p.y - cam.y) * cam.zoom;
     if (sx < -size || sy < -size || sx > width + size || sy > height + size)
       continue;
-    ctx2d.fillStyle = ACTION_COLORS[b.action] ?? '#ffffff';
+    ctx2d.fillStyle = SPECIES[speciesIds.get(id)!].color;
     ctx2d.fillRect(sx - half, sy - half, size, size);
   }
 

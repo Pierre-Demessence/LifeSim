@@ -2,7 +2,7 @@ import type { EcsWorld } from '@pierre/ecs';
 
 import type { FoodLayer } from './food';
 
-import { BrainDef, NeedsDef, PositionDef } from './components';
+import { BrainDef, NEED_COUNT, NeedsDef, PositionDef } from './components';
 
 function mix(h: number, v: number): number {
   h ^= v | 0;
@@ -10,7 +10,7 @@ function mix(h: number, v: number): number {
 }
 
 /**
- * 32-bit hash of all agent state, computed in ascending-id order so it is
+ * 32-bit hash of all creature state, computed in ascending-id order so it is
  * stable across runs. Floats are quantized to 0.01 to stay robust to trivial
  * rounding. Used by the determinism test — same seed must yield the same hash.
  */
@@ -28,10 +28,10 @@ export function computeStateHash(world: EcsWorld, food?: FoodLayer): number {
     h = mix(h, id);
     h = mix(h, Math.round(p.x * 100));
     h = mix(h, Math.round(p.y * 100));
-    h = mix(h, Math.round(n.thirst * 100));
-    h = mix(h, Math.round(n.hunger * 100));
-    h = mix(h, Math.round(n.energy * 100));
+    for (let k = 0; k < NEED_COUNT; k++)
+      h = mix(h, Math.round(n[k] * 100));
     h = mix(h, b.action);
+    h = mix(h, b.activeNeed);
   }
 
   if (food) {

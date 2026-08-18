@@ -31,8 +31,9 @@ export const ISLAND_FALLOFF = 0.3;
 export const SIM_HZ = 10;
 export const SIM_DT_MS = 1000 / SIM_HZ;
 
-/** How many agents to spawn at world start. */
-export const INITIAL_AGENTS = 1200;
+/** How many creatures to spawn at world start, per species. */
+export const INITIAL_HUMANS = 1200;
+export const INITIAL_DEER = 200;
 
 /** Cap on sim ticks processed per rendered frame (prevents spiral-of-death). */
 export const MAX_TICKS_PER_FRAME = 50;

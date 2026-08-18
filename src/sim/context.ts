@@ -1,6 +1,7 @@
 import type { EcsWorld } from '@pierre/ecs';
 import type { RandomFn } from '@pierre/ecs/modules/rng';
 
+import type { SimEvent } from './events';
 import type { FlowField } from './flowfield';
 import type { FoodLayer } from './food';
 import type { WorldMap } from './map';
@@ -16,6 +17,8 @@ export interface SimContext {
   readonly food: FoodLayer;
   /** Food flow-field, rebuilt periodically by the sim loop. */
   foodFlow: FlowField;
+  /** Events raised this tick; cleared at the start of each step. */
+  readonly events: SimEvent[];
   /** Monotonic tick counter; incremented after each step. */
   tick: number;
 }

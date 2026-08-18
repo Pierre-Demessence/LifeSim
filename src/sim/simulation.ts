@@ -1,4 +1,5 @@
 import type { SimContext } from './context';
+import type { SimEvent } from './events';
 import type { FlowField } from './flowfield';
 import type { FoodLayer } from './food';
 import type { WorldMap } from './map';
@@ -6,12 +7,13 @@ import type { WorldMap } from './map';
 import { EcsWorld, Scheduler } from '@pierre/ecs';
 import { makeSeededRng } from '@pierre/ecs/modules/rng';
 
-import { BUSH_FRACTION, FOOD_FLOW_REBUILD_TICKS, INITIAL_AGENTS, MAP_H, MAP_W, NEEDS_MAX, SEED } from '../config';
-import { Action, AgentTag, BrainDef, NeedsDef, PositionDef } from './components';
+import { BUSH_FRACTION, FOOD_FLOW_REBUILD_TICKS, INITIAL_HUMANS, MAP_H, MAP_W, NEEDS_MAX, SEED } from '../config';
+import { Action, BrainDef, CreatureTag, NEED_COUNT, NeedsDef, PositionDef, SpeciesIdDef } from './components';
 import { computeFoodFlow, computeWaterFlow } from './flowfield';
 import { createFoodLayer } from './food';
 import { computeStateHash } from './hash';
 import { generateWorld, isPassable, randomPassableTile, tileIndex } from './map';
+import { SpeciesId } from './species';
 import { SYSTEMS } from './systems';
 
 export interface Simulation {
@@ -21,9 +23,11 @@ export interface Simulation {
   readonly food: FoodLayer;
   /** Current tick number (advances by one per `step`). */
   readonly tick: number;
+  /** Events raised during the most recent `step`. */
+  readonly events: readonly SimEvent[];
   /** Advance the simulation by one deterministic tick. */
   step: () => void;
-  /** Number of living agents. */
+  /** Number of living creatures. */
   population: () => number;
   /** 32-bit hash of world state, for determinism checks. */
   stateHash: () => number;
@@ -35,14 +39,16 @@ export interface Simulation {
  */
 export function createSimulation(
   seed: number = SEED,
-  agentCount: number = INITIAL_AGENTS,
+  humanCount: number = INITIAL_HUMANS,
   bushFraction: number = BUSH_FRACTION,
+  deerCount: number = 0,
 ): Simulation {
   const world = new EcsWorld();
   world.registerComponent(PositionDef);
   world.registerComponent(NeedsDef);
   world.registerComponent(BrainDef);
-  world.registerTag(AgentTag);
+  world.registerComponent(SpeciesIdDef);
+  world.registerTag(CreatureTag);
 
   const terrain = generateWorld(seed);
   const flow = computeWaterFlow(terrain);
@@ -53,22 +59,28 @@ export function createSimulation(
   const positions = world.getStore(PositionDef);
   const needs = world.getStore(NeedsDef);
   const brains = world.getStore(BrainDef);
-  const agents = world.getTag(AgentTag);
+  const speciesIds = world.getStore(SpeciesIdDef);
+  const creatures = world.getTag(CreatureTag);
 
-  for (let i = 0; i < agentCount; i++) {
+  const spawn = (speciesId: number): void => {
     const tile = randomReachableTile(terrain, flow, rng);
     const px = tile.x + 0.5;
     const py = tile.y + 0.5;
     const id = world.createEntity();
     positions.set(id, { x: px, y: py });
-    needs.set(id, {
-      thirst: 55 + rng() * (NEEDS_MAX - 55),
-      hunger: 55 + rng() * (NEEDS_MAX - 55),
-      energy: 55 + rng() * (NEEDS_MAX - 55),
-    });
-    brains.set(id, { action: Action.Idle, targetX: px, targetY: py, sinceEmptyTicks: 0 });
-    agents.add(id);
-  }
+    const n = new Float32Array(NEED_COUNT);
+    for (let k = 0; k < NEED_COUNT; k++)
+      n[k] = 55 + rng() * (NEEDS_MAX - 55);
+    needs.set(id, n);
+    brains.set(id, { action: Action.Idle, activeNeed: -1, targetX: px, targetY: py, sinceEmptyTicks: 0 });
+    speciesIds.set(id, speciesId);
+    creatures.add(id);
+  };
+
+  for (let i = 0; i < humanCount; i++)
+    spawn(SpeciesId.Human);
+  for (let i = 0; i < deerCount; i++)
+    spawn(SpeciesId.Deer);
 
   const scheduler = new Scheduler<SimContext>();
   for (const system of SYSTEMS)
@@ -81,6 +93,7 @@ export function createSimulation(
     flow,
     food,
     foodFlow: computeFoodFlow(terrain, food.amount),
+    events: [],
     tick: 0,
   };
 
@@ -89,6 +102,7 @@ export function createSimulation(
     terrain,
     flow,
     food,
+    events: ctx.events,
     get tick() {
       return ctx.tick;
     },
@@ -96,6 +110,7 @@ export function createSimulation(
       // Food is dynamic; refresh its flow-field on a fixed cadence (cheap, and
       // keeps the rebuild deterministic). The initial field is built at
       // construction, so tick 0 needs no rebuild.
+      ctx.events.length = 0;
       if (ctx.tick > 0 && ctx.tick % FOOD_FLOW_REBUILD_TICKS === 0)
         ctx.foodFlow = computeFoodFlow(terrain, food.amount);
       scheduler.run(ctx);
@@ -103,7 +118,7 @@ export function createSimulation(
       ctx.tick += 1;
     },
     population() {
-      return agents.size;
+      return creatures.size;
     },
     stateHash() {
       return computeStateHash(world, food);
@@ -113,8 +128,9 @@ export function createSimulation(
 
 /**
  * Pick a passable tile that can actually reach water (finite water-flow
- * distance), so agents never spawn in a mountain-ringed pocket with no drinking
- * route. Falls back to any passable tile only on a degenerate (waterless) map.
+ * distance), so creatures never spawn in a mountain-ringed pocket with no
+ * drinking route. Falls back to any passable tile only on a degenerate
+ * (waterless) map.
  */
 function randomReachableTile(
   map: WorldMap,

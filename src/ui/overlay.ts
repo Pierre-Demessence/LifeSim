@@ -3,6 +3,7 @@ import { Action } from '../sim/components';
 
 export interface InspectInfo {
   id: number;
+  species: string;
   action: number;
   thirst: number;
   hunger: number;
@@ -21,11 +22,8 @@ export interface OverlayHandles {
 const ACTION_NAMES: Record<number, string> = {
   [Action.Idle]: 'Idle',
   [Action.Wander]: 'Wander',
-  [Action.SeekWater]: 'Seek water',
-  [Action.Drink]: 'Drink',
-  [Action.Rest]: 'Rest',
-  [Action.SeekFood]: 'Seek food',
-  [Action.Eat]: 'Eat',
+  [Action.Seek]: 'Seek',
+  [Action.Recover]: 'Recover',
 };
 
 export function createOverlay(parent: HTMLElement, onSetSpeed: (speed: number) => void): OverlayHandles {
@@ -81,7 +79,7 @@ export function createOverlay(parent: HTMLElement, onSetSpeed: (speed: number) =
 }
 
 function renderInspect(info: InspectInfo): string {
-  return `<div class="ls-panel-h">Agent #${info.id}</div>`
+  return `<div class="ls-panel-h">${info.species} #${info.id}</div>`
     + `<div class="ls-row">Action: <b>${ACTION_NAMES[info.action] ?? '?'}</b></div>`
     + `<div class="ls-row">Pos: ${info.x.toFixed(1)}, ${info.y.toFixed(1)}</div>`
     + needBar('Thirst', info.thirst)

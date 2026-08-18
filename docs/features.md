@@ -13,11 +13,13 @@ order) and [ideas.md](ideas.md) (the backlog); for the design principles, see th
 | Deterministic core | Seeded RNG, fixed system order, state-hash verified (incl. food). | Critical |
 | Fixed-timestep loop | Sim at 10 Hz decoupled from a 60fps render loop; pause / 1× / fast. | Critical |
 | Terrain map | Configurable-size tiles with **biomes** (ocean, beach, grassland, forest, desert, tundra, mountain) from noise-driven elevation / temperature / moisture fields, plus seas and downhill-traced rivers. | High |
-| Needs | Thirst, hunger, energy satisfaction meters that decay each tick. | High |
-| Utility AI | Agents act on the most-urgent need (seek water / seek food / rest / wander). | High |
-| Water flow-field | Precomputed BFS field; water-seeking needs zero per-agent pathfinding. | High |
-| Food & foraging (M2) | Bushes on grassland/forest that deplete when eaten and regrow on a timer; a rebuilt "distance-to-any-food" flow-field routes agents. | High |
-| Drink / eat / rest / death | Thirst at water, hunger at bushes, energy while resting; death when any need bottoms out (all three lethal). | High |
-| Carrying capacity (M2) | Emergent — bush density × regrow rate sets how many agents the map sustains; overshoot starves some. | Medium |
-| Rendering | Cached terrain blit + food overlay + culled agent squares, coloured by action. | Medium |
-| Inspect + controls | Click-to-inspect an agent; tick / population / FPS readouts; speed control. | Medium |
+| Unified creature model | A creature is data, not a class: needs / diet / speed / lethality come from a **Species** record. Humans and a proof **deer** (grazes grassland) run the same systems. | High |
+| Needs (data-driven) | Per-species need slots (thirst, hunger, energy) that decay each tick; adding a need is data, not a system rewrite. | High |
+| Utility AI | Creatures act on the most-urgent active need via a per-species satisfier (drink / forage / graze / rest), else wander. | High |
+| Water flow-field | Precomputed BFS field; water-seeking needs zero per-creature pathfinding. | High |
+| Food & foraging (M2) | Bushes on grassland/forest that deplete when eaten and regrow on a timer; a rebuilt "distance-to-any-food" flow-field routes foragers. | High |
+| Recover / death | Drink at water, forage bushes, graze grassland, rest in place; death when any lethal need bottoms out. | High |
+| Events | Deterministic per-tick event stream (died / ate / drank) for the future chronicle & statistics. | Medium |
+| Carrying capacity (M2) | Emergent — resource density × regrow sets how many creatures the map sustains; overshoot starves some. | Medium |
+| Rendering | Cached terrain blit + food overlay + culled creature squares, coloured by species. | Medium |
+| Inspect + controls | Click-to-inspect a creature (species, action, needs); tick / population / FPS readouts; speed control. | Medium |

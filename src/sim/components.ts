@@ -4,12 +4,21 @@ import { PositionDef } from '@pierre/ecs/modules/transform';
 
 export { PositionDef };
 
-/** Satisfaction meters, each in [0, NEEDS_MAX]. Higher = better. */
-export interface Needs {
-  thirst: number;
-  hunger: number;
-  energy: number;
-}
+/**
+ * The kinds of need a creature can have. A species enables and tunes each one
+ * (see `species.ts`); a creature stores one satisfaction value per slot. Adding
+ * a need later is a new entry here plus per-species config — no system rewrite.
+ */
+export const NeedType = {
+  Thirst: 0,
+  Hunger: 1,
+  Energy: 2,
+} as const;
+export type NeedTypeId = (typeof NeedType)[keyof typeof NeedType];
+export const NEED_COUNT = 3;
+
+/** Satisfaction values in [0, NEEDS_MAX], one per NeedType slot. Higher = better. */
+export type Needs = Float32Array;
 
 export const NeedsDef: ComponentDef<Needs> = {
   name: 'needs',
@@ -18,22 +27,22 @@ export const NeedsDef: ComponentDef<Needs> = {
 };
 
 /**
- * What an agent is currently doing. Plain const-object + union instead of a TS
- * `enum` because the project's tsconfig sets `erasableSyntaxOnly`.
+ * What a creature is currently doing. Generic phases (not per-need): the active
+ * need + its species satisfier decide the concrete behaviour. Plain
+ * const-object + union because the tsconfig sets `erasableSyntaxOnly`.
  */
 export const Action = {
   Idle: 0,
   Wander: 1,
-  SeekWater: 2,
-  Drink: 3,
-  Rest: 4,
-  SeekFood: 5,
-  Eat: 6,
+  Seek: 2,
+  Recover: 3,
 } as const;
 export type ActionId = (typeof Action)[keyof typeof Action];
 
 export interface Brain {
   action: ActionId;
+  /** NeedType currently being serviced, or -1 when idle/wandering. */
+  activeNeed: number;
   targetX: number;
   targetY: number;
   /** Consecutive ticks with a lethal need at 0 (drives death). */
@@ -46,4 +55,11 @@ export const BrainDef: ComponentDef<Brain> = {
   deserialize: raw => raw as Brain,
 };
 
-export const AgentTag: TagDef = { name: 'agent' };
+/** Which species (index into the SPECIES registry) a creature is. */
+export const SpeciesIdDef: ComponentDef<number> = {
+  name: 'speciesId',
+  serialize: v => v,
+  deserialize: raw => raw as number,
+};
+
+export const CreatureTag: TagDef = { name: 'creature' };

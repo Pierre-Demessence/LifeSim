@@ -1,9 +1,10 @@
-import { MAX_TICKS_PER_FRAME, SIM_DT_MS } from './config';
+import { BUSH_FRACTION, INITIAL_DEER, INITIAL_HUMANS, MAX_TICKS_PER_FRAME, SEED, SIM_DT_MS } from './config';
 import { clampCamera, fitCamera, screenToWorld } from './render/camera';
 import { renderScene } from './render/render';
 import { buildTerrainCanvas } from './render/terrain-cache';
-import { BrainDef, NeedsDef, PositionDef } from './sim/components';
+import { BrainDef, NeedsDef, NeedType, PositionDef, SpeciesIdDef } from './sim/components';
 import { createSimulation } from './sim/simulation';
+import { SPECIES } from './sim/species';
 import { createOverlay } from './ui/overlay';
 
 const MIN_ZOOM = 0.5;
@@ -26,12 +27,13 @@ export function start(container: HTMLElement): () => void {
   };
   sizeToContainer();
 
-  const sim = createSimulation();
+  const sim = createSimulation(SEED, INITIAL_HUMANS, BUSH_FRACTION, INITIAL_DEER);
   const terrainCanvas = buildTerrainCanvas(sim.terrain);
 
   const positions = sim.world.getStore(PositionDef);
   const needs = sim.world.getStore(NeedsDef);
   const brains = sim.world.getStore(BrainDef);
+  const speciesIds = sim.world.getStore(SpeciesIdDef);
 
   const cam = { x: 0, y: 0, zoom: 1 };
   fitCamera(cam, canvas.width, canvas.height, sim.terrain.w, sim.terrain.h);
@@ -171,10 +173,11 @@ export function start(container: HTMLElement): () => void {
     }
     overlay.setInspect({
       id: selectedId,
+      species: SPECIES[speciesIds.get(selectedId)!].name,
       action: b.action,
-      thirst: n.thirst,
-      hunger: n.hunger,
-      energy: n.energy,
+      thirst: n[NeedType.Thirst],
+      hunger: n[NeedType.Hunger],
+      energy: n[NeedType.Energy],
       x: p.x,
       y: p.y,
     });

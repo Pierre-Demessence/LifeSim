@@ -1,19 +1,20 @@
 import type { SchedulableSystem } from '@pierre/ecs/scheduler';
 import type { RandomFn } from '@pierre/ecs/modules/rng';
 
-import type { ActionId, Brain } from '../components';
+import type { Brain } from '../components';
 import type { SimContext } from '../context';
 import type { WorldMap } from '../map';
 
-import { ARRIVE_EPS, ENERGY_REST, HUNGER_SEEK, THIRST_SEEK, WANDER_RADIUS } from '../../config';
-import { Action, BrainDef, NeedsDef, PositionDef } from '../components';
+import { ARRIVE_EPS } from '../../config';
+import { Action, BrainDef, NEED_COUNT, NeedsDef, PositionDef, SpeciesIdDef } from '../components';
 import { isPassable } from '../map';
+import { Satisfier, SPECIES } from '../species';
 
 /**
- * Utility-style decision: act on the most-urgent need below its threshold
- * (thirst / hunger / energy), else wander. Ties resolve thirst > hunger >
- * energy for determinism. Cheap — reads a few fields, no world scans (targets
- * come from precomputed flow-fields).
+ * Utility-style decision: service the most-urgent active need below its
+ * threshold, else wander. Urgency = seekAt − value; strict `>` keeps ties
+ * resolving in ascending NeedType order deterministically. In-place satisfiers
+ * (rest) go straight to Recover; the rest Seek. Cheap — no world scans.
  */
 export const decisionSystem: SchedulableSystem<SimContext> = {
   name: 'decision',
@@ -22,53 +23,60 @@ export const decisionSystem: SchedulableSystem<SimContext> = {
     const brains = ctx.world.getStore(BrainDef);
     const needs = ctx.world.getStore(NeedsDef);
     const positions = ctx.world.getStore(PositionDef);
+    const speciesIds = ctx.world.getStore(SpeciesIdDef);
     const { terrain, rng } = ctx;
 
     for (const [id, b] of brains) {
-      // Let active recovery finish; drink/eat/rest reset themselves to Idle.
-      if (b.action === Action.Drink || b.action === Action.Eat || b.action === Action.Rest)
+      // Let an in-progress recovery finish; recover.ts resets it to Idle.
+      if (b.action === Action.Recover)
         continue;
 
+      const species = SPECIES[speciesIds.get(id)!];
       const n = needs.get(id)!;
-      // Highest positive urgency (threshold − value) wins; strict > keeps the
-      // thirst > hunger > energy tie order deterministic.
       let urgency = 0;
-      let chosen: ActionId = Action.Idle;
-      const thirstU = THIRST_SEEK - n.thirst;
-      if (thirstU > urgency) {
-        urgency = thirstU;
-        chosen = Action.SeekWater;
+      let chosen = -1;
+      for (let k = 0; k < NEED_COUNT; k++) {
+        const cfg = species.needs[k];
+        if (cfg.satisfier === Satisfier.None)
+          continue;
+        const u = cfg.seekAt - n[k];
+        if (u > urgency) {
+          urgency = u;
+          chosen = k;
+        }
       }
-      const hungerU = HUNGER_SEEK - n.hunger;
-      if (hungerU > urgency) {
-        urgency = hungerU;
-        chosen = Action.SeekFood;
-      }
-      const energyU = ENERGY_REST - n.energy;
-      if (energyU > urgency) {
-        urgency = energyU;
-        chosen = Action.Rest;
-      }
-      if (chosen !== Action.Idle) {
-        b.action = chosen;
+
+      if (chosen >= 0) {
+        b.activeNeed = chosen;
+        b.action = species.needs[chosen].satisfier === Satisfier.RestInPlace
+          ? Action.Recover
+          : Action.Seek;
         continue;
       }
 
+      b.activeNeed = -1;
       const p = positions.get(id)!;
       const dx = b.targetX - p.x;
       const dy = b.targetY - p.y;
       if (b.action === Action.Idle || dx * dx + dy * dy <= ARRIVE_EPS * ARRIVE_EPS) {
-        pickWanderTarget(b, p.x, p.y, terrain, rng);
+        pickWanderTarget(b, p.x, p.y, species.wanderRadius, terrain, rng);
         b.action = Action.Wander;
       }
     }
   },
 };
 
-function pickWanderTarget(b: Brain, ox: number, oy: number, terrain: WorldMap, rng: RandomFn): void {
+export function pickWanderTarget(
+  b: Brain,
+  ox: number,
+  oy: number,
+  radius: number,
+  terrain: WorldMap,
+  rng: RandomFn,
+): void {
   for (let attempt = 0; attempt < 8; attempt++) {
-    const tx = Math.floor(ox + (rng() * 2 - 1) * WANDER_RADIUS);
-    const ty = Math.floor(oy + (rng() * 2 - 1) * WANDER_RADIUS);
+    const tx = Math.floor(ox + (rng() * 2 - 1) * radius);
+    const ty = Math.floor(oy + (rng() * 2 - 1) * radius);
     if (isPassable(terrain, tx, ty)) {
       b.targetX = tx + 0.5;
       b.targetY = ty + 0.5;
