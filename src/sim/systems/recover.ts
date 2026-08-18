@@ -21,7 +21,7 @@ export const recoverSystem: SchedulableSystem<SimContext> = {
     const needs = ctx.world.getStore(NeedsDef);
     const positions = ctx.world.getStore(PositionDef);
     const speciesIds = ctx.world.getStore(SpeciesIdDef);
-    const { amount, regrowAt } = ctx.food;
+    const { amount, regrowAt, regrowQueue } = ctx.food;
 
     for (const [id, b] of brains) {
       if (b.action !== Action.Recover)
@@ -40,8 +40,12 @@ export const recoverSystem: SchedulableSystem<SimContext> = {
           }
           n[b.activeNeed] = Math.min(NEEDS_MAX, n[b.activeNeed] + cfg.recover);
           amount[ti] -= Math.min(EAT_CONSUME, amount[ti]);
-          if (amount[ti] === 0)
+          if (amount[ti] === 0) {
+            // INVARIANT: uniform FOOD_REGROW_TICKS keeps regrowQueue sorted by
+            // ready-tick; if the delay ever becomes per-bush, use a heap instead.
             regrowAt[ti] = ctx.tick + FOOD_REGROW_TICKS;
+            regrowQueue.push(ti);
+          }
           if (n[b.activeNeed] >= NEEDS_MAX) {
             b.action = Action.Idle;
             ctx.events.push({ type: EventType.Ate, entity: id, tick: ctx.tick, x: p.x, y: p.y });

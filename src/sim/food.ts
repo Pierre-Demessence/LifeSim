@@ -10,6 +10,12 @@ export interface FoodLayer {
   readonly amount: Uint16Array;
   /** Tick at which a depleted tile refills, or -1 when not pending. */
   readonly regrowAt: Int32Array;
+  /**
+   * FIFO of tile indices awaiting regrow, in schedule order. Because the regrow
+   * delay is uniform, this stays sorted by ready-tick, so the regrow system
+   * only inspects the front instead of scanning every tile each tick.
+   */
+  readonly regrowQueue: number[];
 }
 
 /**
@@ -30,5 +36,5 @@ export function createFoodLayer(
     if (FORAGEABLE[terrain.biome[i]] === true && rng() < bushFraction)
       amount[i] = BUSH_CAPACITY;
   }
-  return { amount, regrowAt };
+  return { amount, regrowAt, regrowQueue: [] };
 }
