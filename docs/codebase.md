@@ -5,7 +5,7 @@
 ```
 src/
   config.ts            All tunable constants (map size, tick rate, needs, speeds).
-  main.ts              Browser entry: canvas, fixed-timestep loop, input, wiring.
+  main.tsx             Browser entry: canvas, fixed-timestep loop, input, mounts the Preact UI.
   sim/                 Pure simulation — NO DOM. Unit-testable in isolation.
     components.ts      Component defs (Position re-export, Needs slots, Brain, SpeciesId) + Action/NeedType + CreatureTag.
     context.ts         SimContext handed to every system each tick.
@@ -22,12 +22,21 @@ src/
     camera.ts          Pan/zoom view + world<->screen transforms.
     terrain-cache.ts   Rasterizes the static world (biome colours + elevation shading) to an offscreen canvas once.
     render.ts          Blits terrain + food overlay + culled creatures (colour by species).
-  ui/
-    overlay.ts         HUD (tick/pop/fps), speed controls, inspect panel.
+  metrics/
+    collector.ts       Pure, DOM-free metrics: population/activity/deaths ring buffers + event tally (headless-usable).
+  winkit/              Standalone Preact window lib (drag/resize/minimize/close/persist) — no LifeSim coupling.
+    WindowLayer.tsx    Click-through container + z-order. Window.tsx: a floating panel. index.ts: barrel. README.md.
+  ui/                  Preact UI chrome (toolbar, windows, charts) — DOM only; never renders the world.
+    App.tsx            Root: Toolbar + WindowLayer with a Window per panel.
+    store.ts           @preact/signals live state (tick/pop/fps/speed/inspect/events) + panels open-state.
+    Toolbar.tsx        Fixed bar: speed + stats + one toggle per window.
+    Charts.tsx         Population/Activity/Deaths Chart.js components (window bodies).
+    InspectPanel.tsx   Selected-creature needs. EventTicker.tsx: recent events. styles.css: app styles.
 test/
   determinism.test.ts  Determinism (incl. food), seed divergence, survival, food loop + starvation.
   worldgen.test.ts     Noise + world-generation determinism, biome diversity, water reachability.
   creature.test.ts     Two-species determinism, herbivore grazing survival, death-event emission.
+  metrics.test.ts      Metrics collector: population/activity sums, deaths-by-cause (headless).
 docs/
   plans/               Short-term milestone plans (moved to plans/done/ when complete).
 ```
@@ -35,8 +44,10 @@ docs/
 ## Conventions
 
 - **Sim vs presentation split.** Everything under `src/sim/` is pure and
-  DOM-free so it can run headless in tests. `render/`, `ui/`, and `main.ts` are
-  the only DOM-touching code.
+  DOM-free so it can run headless in tests. `render/`, `ui/`, and `main.tsx` are
+  the only DOM-touching code. **Preact** renders the UI chrome (`ui/`); the
+  Canvas2D world loop (`render/`) stays vanilla and never goes through Preact.
+  `metrics/` is pure (reads sim state for display) so it also runs headless.
 - **Determinism first.** Simulation code draws randomness only from
   `ctx.rng` (seeded). Iterate component stores in their natural (insertion =
   ascending-id) order; do not introduce order-dependent RNG draws.

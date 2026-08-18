@@ -8,6 +8,9 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
 
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+
     "types": ["vite/client"],
 
     "allowImportingTsExtensions": true,

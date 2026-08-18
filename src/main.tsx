@@ -1,16 +1,24 @@
+import { render } from 'preact';
+
 import { BUSH_FRACTION, INITIAL_DEER, INITIAL_HUMANS, MAX_TICKS_PER_FRAME, SEED, SIM_DT_MS } from './config';
+import { createMetrics, SAMPLE_TICKS } from './metrics/collector';
 import { clampCamera, fitCamera, screenToWorld } from './render/camera';
 import { renderScene } from './render/render';
 import { buildTerrainCanvas } from './render/terrain-cache';
 import { BrainDef, NeedsDef, NeedType, PositionDef, SpeciesIdDef } from './sim/components';
+import { EventType } from './sim/events';
 import { createSimulation } from './sim/simulation';
 import { SPECIES } from './sim/species';
-import { createOverlay } from './ui/overlay';
+import { App } from './ui/App';
+import { pushEvent, setPanel, uiFps, uiInspect, uiPopulation, uiSampleVersion, uiSpeed, uiTick } from './ui/store';
+import './ui/styles.css';
 
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 24;
 const CLICK_MOVE_THRESHOLD = 4; // px of pointer travel below which a drag counts as a click
 const SELECT_RADIUS_TILES = 2;
+const NEED_NAMES = ['thirst', 'hunger', 'energy'];
+const UI_UPDATE_MS = 100; // throttle live HUD signal writes to ~10 Hz
 
 export function start(container: HTMLElement): () => void {
   container.innerHTML = '';
@@ -29,6 +37,7 @@ export function start(container: HTMLElement): () => void {
 
   const sim = createSimulation(SEED, INITIAL_HUMANS, BUSH_FRACTION, INITIAL_DEER);
   const terrainCanvas = buildTerrainCanvas(sim.terrain);
+  const metrics = createMetrics();
 
   const positions = sim.world.getStore(PositionDef);
   const needs = sim.world.getStore(NeedsDef);
@@ -41,11 +50,14 @@ export function start(container: HTMLElement): () => void {
   let speed = 1;
   let selectedId: number | null = null;
 
-  const overlay = createOverlay(container, (s) => {
+  const setSpeed = (s: number): void => {
     speed = s;
-    overlay.setSpeed(s);
-  });
-  overlay.setSpeed(speed);
+    uiSpeed.value = s;
+  };
+  const uiRoot = document.createElement('div');
+  container.append(uiRoot);
+  render(<App sim={sim} metrics={metrics} onSetSpeed={setSpeed} />, uiRoot);
+  uiSpeed.value = speed;
 
   // --- Input: pan / zoom / select ------------------------------------------
   let dragging = false;
@@ -118,6 +130,9 @@ export function start(container: HTMLElement): () => void {
       }
     }
     selectedId = best;
+    if (best !== null)
+      setPanel('inspect', true);
+    refreshInspect();
   }
 
   canvas.addEventListener('pointerdown', onPointerDown);
@@ -131,6 +146,7 @@ export function start(container: HTMLElement): () => void {
   let last = performance.now();
   let acc = 0;
   let emaDt = 1000 / 60;
+  let lastUi = 0;
 
   const frame = (now: number): void => {
     raf = requestAnimationFrame(frame);
@@ -143,6 +159,7 @@ export function start(container: HTMLElement): () => void {
       let ticks = 0;
       while (acc >= SIM_DT_MS && ticks < MAX_TICKS_PER_FRAME) {
         sim.step();
+        collectTick();
         acc -= SIM_DT_MS;
         ticks += 1;
       }
@@ -154,13 +171,35 @@ export function start(container: HTMLElement): () => void {
     }
 
     renderScene(ctx2d, canvas, sim, cam, terrainCanvas, selectedId);
-    refreshInspect();
-    overlay.setStats(sim.tick, sim.population(), 1000 / emaDt);
+
+    if (now - lastUi >= UI_UPDATE_MS) {
+      lastUi = now;
+      uiTick.value = sim.tick;
+      uiPopulation.value = sim.population();
+      uiFps.value = 1000 / emaDt;
+      refreshInspect();
+    }
   };
+
+  // Drain the tick's events into metrics + the ticker, and sample on cadence.
+  function collectTick(): void {
+    metrics.ingestEvents(sim.events);
+    for (const e of sim.events) {
+      if (e.type === EventType.Died) {
+        const name = SPECIES[e.species ?? 0].name;
+        const cause = e.need !== undefined && e.need >= 0 ? NEED_NAMES[e.need] : 'unknown';
+        pushEvent(e.tick * 1e6 + e.entity, `${name} #${e.entity} died of ${cause}`);
+      }
+    }
+    if (sim.tick % SAMPLE_TICKS === 0) {
+      metrics.sample(sim);
+      uiSampleVersion.value += 1;
+    }
+  }
 
   function refreshInspect(): void {
     if (selectedId === null) {
-      overlay.setInspect(null);
+      uiInspect.value = null;
       return;
     }
     const p = positions.get(selectedId);
@@ -168,10 +207,10 @@ export function start(container: HTMLElement): () => void {
     const b = brains.get(selectedId);
     if (!p || !n || !b) {
       selectedId = null;
-      overlay.setInspect(null);
+      uiInspect.value = null;
       return;
     }
-    overlay.setInspect({
+    uiInspect.value = {
       id: selectedId,
       species: SPECIES[speciesIds.get(selectedId)!].name,
       action: b.action,
@@ -180,7 +219,7 @@ export function start(container: HTMLElement): () => void {
       energy: n[NeedType.Energy],
       x: p.x,
       y: p.y,
-    });
+    };
   }
 
   raf = requestAnimationFrame(frame);
@@ -192,7 +231,8 @@ export function start(container: HTMLElement): () => void {
     window.removeEventListener('pointerup', onPointerUp);
     canvas.removeEventListener('wheel', onWheel);
     window.removeEventListener('resize', onResize);
-    overlay.destroy();
+    render(null, uiRoot);
+    uiRoot.remove();
     canvas.remove();
   };
 }

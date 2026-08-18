@@ -5,6 +5,10 @@ import { defineConfig } from 'vite';
 // serve those out-of-root files in dev; `optimizeDeps.exclude` skips esbuild
 // prebundling so the linked TS sources resolve through their subpath exports.
 export default defineConfig({
+  esbuild: {
+    jsx: 'automatic',
+    jsxImportSource: 'preact',
+  },
   server: {
     port: 5180,
     fs: { allow: ['..'] },

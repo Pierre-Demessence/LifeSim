@@ -7,6 +7,8 @@
 | Bundler / dev server | Vite | 8 |
 | Tests | Vitest (node environment) | 4 |
 | Rendering | HTML5 Canvas 2D (hand-drawn; swappable) | — |
+| UI framework | Preact + `@preact/signals` (UI chrome only) | 10 |
+| Charts | Chart.js (canvas) | 4 |
 | Runtime target | Modern evergreen browsers (ES2023, DOM) | — |
 
 ## Notes
@@ -19,3 +21,6 @@
   same render call if agent counts demand it.
 - **Determinism** relies on the engine's seeded RNG (mulberry32); no
   `Math.random`, `Date.now`, or wall-clock reads inside simulation code.
+- **UI framework boundary.** Preact renders only the UI chrome (HUD, panels,
+  charts); the Canvas2D world loop and the pure sim never go through it. Charts
+  use Chart.js mounted via a ref inside a Preact component.

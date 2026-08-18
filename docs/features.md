@@ -23,3 +23,4 @@ order) and [ideas.md](ideas.md) (the backlog); for the design principles, see th
 | Carrying capacity (M2) | Emergent — resource density × regrow sets how many creatures the map sustains; overshoot starves some. | Medium |
 | Rendering | Cached terrain blit + food overlay + culled creature squares, coloured by species. | Medium |
 | Inspect + controls | Click-to-inspect a creature (species, action, needs); tick / population / FPS readouts; speed control. | Medium |
+| Observability panel | Preact + Chart.js charts: population over time (per species), activity mix by species, deaths by cause, and a live event ticker; fed by a pure (headless-usable) metrics collector. | Medium |

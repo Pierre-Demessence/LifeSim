@@ -12,7 +12,10 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@pierre/ecs": "file:../Entity-Cornponent-System-Engine"
+    "@pierre/ecs": "file:../Entity-Cornponent-System-Engine",
+    "@preact/signals": "^2.11.0",
+    "chart.js": "^4.5.1",
+    "preact": "^10.29.8"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

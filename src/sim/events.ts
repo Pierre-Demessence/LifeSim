@@ -19,4 +19,8 @@ export interface SimEvent {
   tick: number;
   x: number;
   y: number;
+  /** For `died`: the NeedType that ran out. For `ate`/`drank`: the need refilled. */
+  need?: number;
+  /** Species id of the subject (set on `died`). */
+  species?: number;
 }
