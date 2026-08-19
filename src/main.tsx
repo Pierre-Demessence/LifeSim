@@ -173,7 +173,13 @@ export function start(container: HTMLElement): () => void {
     const w = screenToWorld(cam, clientX - rect.left, clientY - rect.top);
     let best: number | null = null;
     let bestD = SELECT_RADIUS_TILES * SELECT_RADIUS_TILES;
-    for (const [id, p] of session.positions) {
+    const { positions } = session;
+    const spatial = session.sim.world.spatial;
+    const r = SELECT_RADIUS_TILES;
+    for (const id of spatial.queryRect({ x: w.x - r, y: w.y - r }, { x: w.x + r, y: w.y + r })) {
+      const p = positions.get(id);
+      if (!p)
+        continue;
       const dx = p.x - w.x;
       const dy = p.y - w.y;
       const d = dx * dx + dy * dy;

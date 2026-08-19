@@ -8,13 +8,14 @@ import type { SetupConfig } from './setup';
 import { EcsWorld, Scheduler } from '@pierre/ecs';
 import { makeSeededRng } from '@pierre/ecs/modules/rng';
 
-import { FOOD_FLOW_REBUILD_TICKS, NEEDS_MAX } from '../config';
+import { FOOD_FLOW_REBUILD_TICKS, NEEDS_MAX, SPATIAL_CELL_SIZE } from '../config';
 import { Action, BrainDef, CreatureTag, NEED_COUNT, NeedsDef, PositionDef, SpeciesIdDef } from './components';
 import { computeFoodFlow, computeWaterFlow } from './flowfield';
 import { createFoodLayer } from './food';
 import { computeStateHash } from './hash';
 import { generateWorld, isPassable, tileIndex } from './map';
 import { DEFAULT_SETUP } from './setup';
+import { ContinuousSpatial } from './spatial';
 import { SpeciesId } from './species';
 import { SYSTEMS } from './systems';
 
@@ -46,6 +47,13 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
   world.registerComponent(BrainDef);
   world.registerComponent(SpeciesIdDef);
   world.registerTag(CreatureTag);
+
+  // Index creature positions so "who is near here?" (click-select now, the
+  // field-of-view query later) scans a local neighbourhood, not every creature.
+  // Enabled before spawning so each spawn's position write self-indexes; from
+  // here movement must go through `world.move` (see movement.ts) or the index
+  // goes stale.
+  world.enableSpatial(PositionDef, new ContinuousSpatial(SPATIAL_CELL_SIZE));
 
   const seed = config.seed;
   const terrain = generateWorld(config);

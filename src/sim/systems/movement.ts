@@ -1,3 +1,5 @@
+import type { EcsWorld } from '@pierre/ecs';
+import type { EntityId } from '@pierre/ecs/entity-id';
 import type { SchedulableSystem } from '@pierre/ecs/scheduler';
 
 import type { Brain } from '../components';
@@ -24,7 +26,7 @@ export const movementSystem: SchedulableSystem<SimContext> = {
     const brains = ctx.world.getStore(BrainDef);
     const positions = ctx.world.getStore(PositionDef);
     const speciesIds = ctx.world.getStore(SpeciesIdDef);
-    const { flow, foodFlow, terrain, rng } = ctx;
+    const { flow, foodFlow, terrain, rng, world } = ctx;
 
     for (const [id, b] of brains) {
       const p = positions.get(id)!;
@@ -38,7 +40,7 @@ export const movementSystem: SchedulableSystem<SimContext> = {
             b.action = Action.Recover;
             continue;
           }
-          wanderStep(b, p, species.wanderRadius, speed, terrain, rng);
+          wanderStep(world, id, b, p, species.wanderRadius, speed, terrain, rng);
           continue;
         }
 
@@ -54,7 +56,7 @@ export const movementSystem: SchedulableSystem<SimContext> = {
           continue;
         }
         const v = DIR_VECTORS[field.dir[ti]];
-        stepBy(p, v[0] * speed, v[1] * speed, terrain);
+        stepBy(world, id, p, v[0] * speed, v[1] * speed, terrain);
       }
       else if (b.action === Action.Wander) {
         const dx = b.targetX - p.x;
@@ -62,7 +64,7 @@ export const movementSystem: SchedulableSystem<SimContext> = {
         const len = Math.hypot(dx, dy);
         if (len > 1e-6) {
           const s = Math.min(speed, len) / len;
-          if (!stepBy(p, dx * s, dy * s, terrain))
+          if (!stepBy(world, id, p, dx * s, dy * s, terrain))
             b.action = Action.Idle; // blocked — re-plan next tick
         }
       }
@@ -72,6 +74,8 @@ export const movementSystem: SchedulableSystem<SimContext> = {
 
 /** Step toward the current wander target, re-planning on arrival or when blocked. */
 function wanderStep(
+  world: EcsWorld,
+  id: EntityId,
   b: Brain,
   p: { x: number; y: number },
   radius: number,
@@ -87,16 +91,16 @@ function wanderStep(
   }
   const len = Math.hypot(dx, dy);
   const s = Math.min(speed, len) / len;
-  if (!stepBy(p, dx * s, dy * s, terrain))
+  if (!stepBy(world, id, p, dx * s, dy * s, terrain))
     pickWanderTarget(b, p.x, p.y, radius, terrain, rng);
 }
 
-function stepBy(p: { x: number; y: number }, mx: number, my: number, terrain: WorldMap): boolean {
+/** Move by `(mx, my)` via `world.move` (keeps the spatial index in sync); false if the target tile is impassable. */
+function stepBy(world: EcsWorld, id: EntityId, p: { x: number; y: number }, mx: number, my: number, terrain: WorldMap): boolean {
   const nx = p.x + mx;
   const ny = p.y + my;
   if (!isPassable(terrain, Math.floor(nx), Math.floor(ny)))
     return false;
-  p.x = nx;
-  p.y = ny;
+  world.move(id, nx, ny);
   return true;
 }

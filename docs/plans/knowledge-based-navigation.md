@@ -1,0 +1,144 @@
+# Step 3 — Knowledge-based navigation & spatial infrastructure
+
+Status: **Layer 1 built** (spatial index; tsc clean, 25/25 tests incl. determinism,
+build OK, peer-reviewed LGTM) — awaiting Pierre's playtest. Layers 2–3 planned.
+
+Realizes roadmap [step 3](../roadmap.md) and its **spatial-index + A\* gate**,
+and the **no-omniscience rule** from [vision.md](../vision.md). Today navigation
+is omniscient: a thirsty creature instantly knows the nearest water via a
+map-wide flow-field, and food is found by re-flooding the **whole map** every
+few ticks. This work replaces that with *creatures navigating off what they have
+personally seen and remembered*, and lays the spatial plumbing the social layer
+will later need.
+
+The [creature-core work](done/tier-a-creature-core.md) already left the hook: the
+`Seek` branch in [movement.ts](../../src/sim/systems/movement.ts) routes through
+a per-species **satisfier**, so swapping omniscient targets for
+remembered-target navigation is a contained change, not a rewrite.
+
+---
+
+## The design in one sentence
+
+Creatures (and, later, towns) are entities that carry a **remembered map of
+things they have seen**; they navigate toward the nearest thing they remember,
+**explore** when they remember nothing useful, and **merge memories** with nearby
+same-team entities — with the details tuned per species.
+
+## Two kinds of knowledge (they cost very differently)
+
+- **Memory of *things*** (water spots, food, later other creatures) — a short
+  per-creature list of `thing → coordinate`, remembered *as last seen*. A dozen
+  entries per creature; per-individual is cheap. **This is Layer 2.**
+- **Memory of the *land*** (which tiles are passable; where the river is) — a
+  per-tile picture used by a real obstacle-routing pathfinder. Per-individual
+  this is a full map-photocopy per creature (hundreds of MB at thousands of
+  creatures), so it is stored **per team**, not per individual, and is deferred
+  to **Layer 3** (it only matters once A\* exists to detour *with*).
+
+Both are "remember as last seen": a creature may walk to remembered fruit and
+find it eaten; a team may believe a river is impassable and take the long detour,
+unaware someone built a bridge — learning the truth only on arrival.
+
+---
+
+## Build order
+
+### Layer 1 — Spatial index (invisible plumbing)
+
+- [x] Enable the engine's spatial hash grid over creature positions (opt-in
+      today; M1 deliberately skipped it).
+- [x] Switch movement from direct position writes to `world.move` (or explicit
+      grid-sync) so the index cannot go stale — the invariant flagged in repo
+      memory.
+- [x] Replace the linear click-select scan with a grid neighbourhood query.
+- [x] Keep grid iteration in deterministic (ascending-id) order; state-hash test
+      stays green.
+
+*Visible change: none. Unlocks "who is near me?" cheaply for Layer 2 and the
+later social layer.*
+
+### Layer 2 — Field of view + remembered *things* (the visible payoff)
+
+- [ ] **Sight**: each creature reveals resources within a per-species sight
+      radius (periodically, not necessarily every tick, for cost).
+- [ ] **Memory of things**: a per-creature list of remembered resource points
+      (type + coordinate + last-seen), never forgotten for now (revisit if it
+      grows too large).
+- [ ] **Navigate toward the nearest remembered thing** that satisfies the active
+      need; on arrival, verify and update memory (gone → drop it, re-plan).
+- [ ] **Explore** when no useful memory exists — a directed wander toward
+      unexplored space, not a beeline. (Exploration strategy is an open question
+      below.)
+- [ ] **Proximity sharing**: nearby same-team entities merge memory lists (keep
+      the most-recent last-seen per point). One mechanism, tuned per species via
+      the existing Species record (share radius; later, whether it centralizes).
+- [ ] **Inspect overlay**: clicking a creature shows *its own* remembered map —
+      the world as it believes it to be (natural because memory is per-individual
+      data).
+- [ ] Retire / shrink the whole-map periodic flow-field in the common "I know
+      where it is" case (perf win — see notes).
+
+*Visible change: creatures explore, discover, cluster toward found resources,
+sometimes make futile trips; you can watch one individual's knowledge.*
+
+### Layer 3 — Terrain memory + A\* for moving targets (deferred, hook only)
+
+- [ ] Leave a clean seam; do **not** build now.
+- [ ] Per-**team** discovered-terrain map (remembered as last seen) as the input
+      to obstacle-routing.
+- [ ] A\* (with a per-tick path budget + cache) for routing to a *single moving*
+      target (fleeing prey, a chosen enemy) — built with **animals (step 7)**,
+      the real trigger. Add JPS only if profiling shows A\* is hot.
+
+---
+
+## Locked decisions
+
+- **Build 1 → 2, defer 3.** Layer 1 is safe plumbing; Layer 2 is the payoff;
+  Layer 3 has no consumer until animals.
+- **Memory of *things* is per-individual; memory of *land* is per-team.** Purely a
+  memory-cost split — per-individual terrain memory does not scale.
+- **One sharing mechanism.** Creatures and (later) towns are entities with a
+  remembered map; nearby same-team entities merge. A **town is just an immobile
+  entity** that merges with passers-by — no separate "centralization" system.
+- **Per-species knobs, not per-species code.** Sight radius, share radius, and
+  (later) centralization are fields on the existing Species data record,
+  consistent with "species = data, not class."
+- **Never forget, for now.** Memories persist until proven wrong on arrival;
+  revisit only if memory footprint hurts.
+- **Walk-toward-remembered, not global flow-field, in the common case.** Route
+  around obstacles by local bump-and-reroute (already how movement handles
+  blocked steps) until A\* lands in Layer 3.
+- **A\* deferred to animals.** Nothing today routes to a moving target.
+
+---
+
+## Open questions (to settle during the write-up / build)
+
+- **Exploration strategy**: random directed wander, head toward the nearest
+  unexplored frontier, or a cheap curiosity heuristic? Affects starvation risk.
+- **Starvation tuning**: an unlucky explorer must not just die — sight radius,
+  starting memories, and explore aggressiveness need balancing.
+- **Memory representation**: flat list per creature? What's the merge cost when
+  two large lists meet, and does the neighbourhood grid keep that to nearby
+  pairs only?
+- **Reveal cadence**: every tick vs every N ticks; how sight interacts with the
+  spatial grid (reveal resources vs. reveal other creatures).
+- **Confirm the terrain-memory-per-team call** (vs. Pierre's original
+  per-individual framing) — recommended for memory cost, flagged for veto.
+
+---
+
+## Notes
+
+- **Perf**: flooding a guidance field from a *handful* of discovered tiles — or
+  skipping the field entirely and stepping toward the nearest remembered point —
+  is cheaper than today's whole-map food re-flood every 15 ticks, which repo
+  memory flags as the current fixed hotspot. The vision change and the perf win
+  point the same way.
+- **Determinism**: field-of-view reveal, grid neighbourhood iteration, and memory
+  merges must run in a fixed (ascending-id) order to keep the state-hash test in
+  `test/determinism.test.ts` green.
+- **Seam**: the `Satisfier` switch in `movement.ts` is where remembered-target
+  navigation plugs in; `decision.ts` already chooses the active need.

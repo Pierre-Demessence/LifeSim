@@ -66,6 +66,15 @@ export const WANDER_RADIUS = 12;
 /** Distance (tiles) at which a target counts as reached. */
 export const ARRIVE_EPS = 0.5;
 
+// --- Spatial index ---------------------------------------------------------
+/**
+ * Side length (tiles) of a spatial-hash cell. Creature positions are bucketed
+ * into cells so "who is near here?" checks scan a local neighbourhood instead
+ * of every creature. Bigger cells = fewer cells to visit but more creatures per
+ * cell; this middle value suits click-select and the later field-of-view query.
+ */
+export const SPATIAL_CELL_SIZE = 8;
+
 // --- Death -----------------------------------------------------------------
 /** A lethal need stuck at 0 for this many consecutive ticks kills the agent. */
 export const DEATH_GRACE_TICKS = 120;
