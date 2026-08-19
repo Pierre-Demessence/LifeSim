@@ -1,7 +1,7 @@
 import type { PanelId } from './store';
 
 import { FAST_MULTIPLIER } from '../config';
-import { panels, togglePanel, uiFps, uiPopulation, uiSpeed, uiTick } from './store';
+import { panels, togglePanel, uiFps, uiFpsLow, uiPopulation, uiSimMs, uiSpeed, uiTick } from './store';
 
 const SPEEDS: readonly { label: string; value: number }[] = [
   { label: 'Pause', value: 0 },
@@ -21,7 +21,7 @@ export function Toolbar({ onSetSpeed, onNewSimulation }: { onSetSpeed: (s: numbe
   return (
     <div class="ls-bar">
       <div class="ls-stats">
-        {`tick ${uiTick.value} · pop ${uiPopulation.value} · ${uiFps.value.toFixed(0)} fps`}
+        {`tick ${uiTick.value} · pop ${uiPopulation.value} · ${uiFps.value.toFixed(0)} fps (${uiFpsLow.value.toFixed(0)} low) · sim ${uiSimMs.value.toFixed(1)}ms`}
       </div>
       <div class="ls-controls">
         {SPEEDS.map(s => (

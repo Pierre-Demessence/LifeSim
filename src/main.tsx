@@ -1,5 +1,7 @@
 import { render } from 'preact';
 
+import { FrameStats } from '@pierre/ecs/modules/stats';
+
 import { MAX_TICKS_PER_FRAME, SIM_DT_MS } from './config';
 import { createMetrics, SAMPLE_TICKS } from './metrics/collector';
 import { clampCamera, fitCamera, screenToWorld } from './render/camera';
@@ -12,7 +14,7 @@ import { DEFAULT_SETUP, type SetupConfig } from './sim/setup';
 import { SPECIES } from './sim/species';
 import { App } from './ui/App';
 import { loadActiveConfig, saveActiveConfig } from './ui/persistence';
-import { clearEvents, pushEvent, setPanel, setupConfig, setupOpen, uiFps, uiInspect, uiPopulation, uiSampleVersion, uiSpeed, uiTick } from './ui/store';
+import { clearEvents, pushEvent, setPanel, setupConfig, setupOpen, uiFps, uiFpsLow, uiInspect, uiPopulation, uiSampleVersion, uiSimMs, uiSpeed, uiTick } from './ui/store';
 import './ui/styles.css';
 
 const MIN_ZOOM = 0.5;
@@ -205,16 +207,19 @@ export function start(container: HTMLElement): () => void {
   let raf = 0;
   let last = performance.now();
   let acc = 0;
-  let emaDt = 1000 / 60;
+  const renderStats = new FrameStats(); // frame time → fps + avg/min/1%-low over a window
+  const simStats = new FrameStats(); //    per-frame cost of stepping the sim
   let lastUi = 0;
 
   const frame = (now: number): void => {
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(100, now - last);
+    const rawDt = now - last;
     last = now;
-    emaDt += (dt - emaDt) * 0.1;
+    renderStats.sample(rawDt); // measured wall-time (uncapped) so stalls show up
+    const dt = Math.min(100, rawDt); // cap only what the sim consumes (no spiral)
 
     if (speed > 0 && !setupOpen.value) {
+      const simStart = performance.now();
       acc += dt * speed;
       let ticks = 0;
       while (acc >= SIM_DT_MS && ticks < MAX_TICKS_PER_FRAME) {
@@ -223,6 +228,8 @@ export function start(container: HTMLElement): () => void {
         acc -= SIM_DT_MS;
         ticks += 1;
       }
+      if (ticks > 0)
+        simStats.sample(performance.now() - simStart);
     }
     else {
       // Paused (or in setup): freeze the sim. Drop accumulated time so resuming
@@ -236,7 +243,9 @@ export function start(container: HTMLElement): () => void {
       lastUi = now;
       uiTick.value = session.sim.tick;
       uiPopulation.value = session.sim.population();
-      uiFps.value = 1000 / emaDt;
+      uiFps.value = renderStats.avgFps;
+      uiFpsLow.value = renderStats.low1Fps;
+      uiSimMs.value = simStats.avgMs;
       refreshInspect();
     }
   };

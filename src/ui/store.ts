@@ -27,6 +27,10 @@ export interface TickerEntry {
 export const uiTick = signal(0);
 export const uiPopulation = signal(0);
 export const uiFps = signal(0);
+/** 1% low fps over the recent window (surfaces stalls the average hides). */
+export const uiFpsLow = signal(0);
+/** Average per-frame cost of stepping the sim, ms (the fast-mode bottleneck). */
+export const uiSimMs = signal(0);
 export const uiSpeed = signal(1);
 export const uiInspect = signal<InspectInfo | null>(null);
 /** Bumped each time the metrics collector samples, to refresh the charts. */
