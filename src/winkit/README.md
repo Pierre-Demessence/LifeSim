@@ -65,8 +65,3 @@ defaults — override on any ancestor:
   --wk-fg: #e6e8ea;
 }
 ```
-
-## Scope
-
-Free-floating windows only. Docking, snapping, and tabbing are intentionally out
-of scope for now.
