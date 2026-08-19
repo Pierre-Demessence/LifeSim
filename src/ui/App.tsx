@@ -6,6 +6,7 @@ import { Window, WindowLayer } from '../winkit';
 import { ActivityChart, DeathsChart, PopulationChart } from './Charts';
 import { EventTicker } from './EventTicker';
 import { InspectPanel } from './InspectPanel';
+import { PerfPanel } from './PerfPanel';
 import { windowLayoutStorage } from './persistence';
 import { Setup } from './Setup';
 import { panels, setPanel, setupConfig, setupOpen, uiInspect } from './store';
@@ -70,6 +71,17 @@ export function App({ sim, metrics, onSetSpeed, onStart, onNewSimulation }: AppP
           onClose={() => setPanel('events', false)}
         >
           <EventTicker />
+        </Window>
+        <Window
+          title="Perf"
+          open={open.perf}
+          persistKey="lifesim.win.perf"
+          storage={windowLayoutStorage}
+          defaultPosition={{ x: 730, y: 320 }}
+          defaultSize={{ w: 320, h: 320 }}
+          onClose={() => setPanel('perf', false)}
+        >
+          <PerfPanel />
         </Window>
         <Window
           title={inspect ? `${inspect.species} #${inspect.id}` : 'Inspect'}

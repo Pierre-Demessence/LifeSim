@@ -52,6 +52,7 @@ describe('localStorage persistence (single blob)', () => {
       activity: true,
       deaths: true,
       events: true,
+      perf: false,
       inspect: false,
     });
   });
@@ -72,6 +73,7 @@ describe('localStorage persistence (single blob)', () => {
       activity: true,
       deaths: true,
       events: true,
+      perf: false,
       inspect: false,
     })).not.toThrow();
   });
@@ -116,6 +118,7 @@ describe('localStorage persistence (single blob)', () => {
       activity: false,
       deaths: false,
       events: false,
+      perf: true,
       inspect: true,
     });
     expect(persistence.loadPanels()).toEqual({
@@ -123,6 +126,7 @@ describe('localStorage persistence (single blob)', () => {
       activity: false,
       deaths: false,
       events: false,
+      perf: true,
       inspect: false,
     });
 

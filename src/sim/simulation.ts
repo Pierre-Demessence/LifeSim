@@ -7,6 +7,7 @@ import type { SetupConfig } from './setup';
 
 import { EcsWorld, Scheduler } from '@pierre/ecs';
 import { makeSeededRng } from '@pierre/ecs/modules/rng';
+import { FrameStats } from '@pierre/ecs/modules/stats';
 
 import { NEEDS_MAX, SPATIAL_CELL_SIZE } from '../config';
 import { Action, BrainDef, CreatureTag, MemoryDef, NEED_COUNT, NeedsDef, PositionDef, SpeciesIdDef } from './components';
@@ -19,6 +20,24 @@ import { ContinuousSpatial } from './spatial';
 import { SpeciesId } from './species';
 import { SYSTEMS } from './systems';
 
+export interface SystemTiming {
+  name: string;
+  /** Rolling-average cost of the system's `run`, ms. */
+  avgMs: number;
+  /** Worst (peak) `run` cost in the recent window, ms. */
+  peakMs: number;
+}
+
+/** Per-system wall-clock timing for the perf panel. A side-channel: the
+ * measurements never touch sim state, so `stateHash`/determinism are
+ * unaffected. Timing runs only while `enabled` (driven by the panel), so a
+ * closed panel adds nothing but one boolean check per system per step. */
+export interface SimProfiler {
+  enabled: boolean;
+  /** Current per-system averages + peaks, in scheduler execution order. */
+  timings: () => SystemTiming[];
+}
+
 export interface Simulation {
   readonly world: EcsWorld;
   readonly terrain: WorldMap;
@@ -27,6 +46,8 @@ export interface Simulation {
   readonly tick: number;
   /** Events raised during the most recent `step`. */
   readonly events: readonly SimEvent[];
+  /** Per-system timing for the perf panel (opt-in; see {@link SimProfiler}). */
+  readonly profiler: SimProfiler;
   /** Advance the simulation by one deterministic tick. */
   step: () => void;
   /** Number of living creatures. */
@@ -99,8 +120,38 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
     spawn(SpeciesId.Deer);
 
   const scheduler = new Scheduler<SimContext>();
-  for (const system of SYSTEMS)
-    scheduler.add(system);
+  // Per-system timing lives in a side map, keyed by system name. Each system's
+  // `run` is wrapped so that, while profiling is on, its wall-clock cost feeds a
+  // FrameStats window. When off, the wrapper just forwards (one boolean check).
+  const systemStats = new Map<string, FrameStats>();
+  const profiler: SimProfiler = {
+    enabled: false,
+    timings() {
+      const out: SystemTiming[] = [];
+      for (const [name, stats] of systemStats)
+        out.push({ name, avgMs: stats.avgMs, peakMs: stats.maxMs });
+      return out;
+    },
+  };
+  for (const system of SYSTEMS) {
+    // Window sized by sample count, not wall time: the FrameStats clock advances
+    // by run durations (fractions of a ms), so avg/peak track the last ~120
+    // steps rather than a fixed time window — responsive under fast-forward.
+    const stats = new FrameStats();
+    systemStats.set(system.name, stats);
+    scheduler.add({
+      ...system,
+      run(runCtx) {
+        if (!profiler.enabled) {
+          system.run(runCtx);
+          return;
+        }
+        const t0 = performance.now();
+        system.run(runCtx);
+        stats.sample(performance.now() - t0);
+      },
+    });
+  }
 
   const ctx: SimContext = {
     world,
@@ -116,6 +167,7 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
     terrain,
     food,
     events: ctx.events,
+    profiler,
     get tick() {
       return ctx.tick;
     },

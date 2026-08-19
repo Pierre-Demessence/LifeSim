@@ -138,13 +138,14 @@ const DEFAULT_PANELS: Record<PanelId, boolean> = {
   activity: true,
   deaths: true,
   events: true,
+  perf: false,
   inspect: false,
 };
 
 /** The toolbar-toggleable panels whose open/closed state is persisted. The
  * `inspect` window is transient (auto-opens on creature click) and always
  * starts closed, so it is deliberately excluded. */
-const PERSISTED_PANELS: readonly PanelId[] = ['population', 'activity', 'deaths', 'events'];
+const PERSISTED_PANELS: readonly PanelId[] = ['population', 'activity', 'deaths', 'events', 'perf'];
 
 /** Which windows were open last session, merged over the defaults so a missing
  * or partial save (or a future panel id) degrades to the normal layout. */

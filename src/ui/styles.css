@@ -122,6 +122,33 @@
   text-overflow: ellipsis;
 }
 
+/* --- Perf panel (frame timing + per-system breakdown) ------------------- */
+.ls-perf {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  font-size: 11px;
+}
+
+.ls-perf-stats {
+  flex: 0 0 auto;
+}
+
+.ls-perf-graph,
+.ls-perf-systems {
+  position: relative;
+  flex: 1 1 auto;
+}
+
+.ls-perf-graph {
+  min-height: 70px;
+}
+
+.ls-perf-systems {
+  min-height: 120px;
+}
+
 /* --- Setup screen (pre-game map + population tuning) --------------------- */
 .ls-setup-overlay {
   position: fixed;

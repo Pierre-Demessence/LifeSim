@@ -40,6 +40,14 @@ export const MAX_TICKS_PER_FRAME = 50;
 /** Fast-forward multiplier for the "Fast" speed control. */
 export const FAST_MULTIPLIER = 8;
 
+/**
+ * A rendered frame counts as a "hitch" (visible stutter) when it takes longer
+ * than this multiple of the measured frame budget (the display's refresh
+ * interval). Relative to the budget, not a fixed ms, so it adapts to 60 / 75 /
+ * 144 Hz displays.
+ */
+export const HITCH_BUDGET_MULTIPLE = 3;
+
 // --- Needs -----------------------------------------------------------------
 // Satisfaction meters in [0, NEEDS_MAX]. 100 = fully satisfied, 0 = critical.
 // Each decays by its rate every tick; recovery refills it.

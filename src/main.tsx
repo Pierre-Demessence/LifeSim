@@ -2,7 +2,7 @@ import { render } from 'preact';
 
 import { FrameStats } from '@pierre/ecs/modules/stats';
 
-import { MAX_TICKS_PER_FRAME, SIM_DT_MS } from './config';
+import { HITCH_BUDGET_MULTIPLE, MAX_TICKS_PER_FRAME, SIM_DT_MS } from './config';
 import { createMetrics, SAMPLE_TICKS } from './metrics/collector';
 import { clampCamera, fitCamera, screenToWorld } from './render/camera';
 import { renderScene } from './render/render';
@@ -14,7 +14,7 @@ import { DEFAULT_SETUP, type SetupConfig } from './sim/setup';
 import { SPECIES } from './sim/species';
 import { App } from './ui/App';
 import { loadActiveConfig, saveActiveConfig } from './ui/persistence';
-import { clearEvents, pushEvent, setPanel, setupConfig, setupOpen, uiFps, uiFpsLow, uiInspect, uiPopulation, uiSampleVersion, uiSimMs, uiSpeed, uiTick } from './ui/store';
+import { clearEvents, panels, perfSnapshot, pushEvent, setPanel, setupConfig, setupOpen, uiInspect, uiPopulation, uiSampleVersion, uiSpeed, uiTick } from './ui/store';
 import './ui/styles.css';
 
 const MIN_ZOOM = 0.5;
@@ -23,6 +23,24 @@ const CLICK_MOVE_THRESHOLD = 4; // px of pointer travel below which a drag count
 const SELECT_RADIUS_TILES = 2;
 const NEED_NAMES = ['thirst', 'hunger', 'energy'];
 const UI_UPDATE_MS = 100; // throttle live HUD signal writes to ~10 Hz
+const HISTORY_SAMPLE_MS = 1000; // cadence for the perf graph's long history ring
+const HISTORY_SAMPLES = 300; // ~5 min of per-second frame-time samples
+
+/**
+ * Estimate the display's frame budget (refresh interval, ms) from recent frame
+ * times. rAF fires once per refresh, so the *fastest* typical frames approximate
+ * one refresh interval; a low percentile ignores the odd sub-refresh double-fire
+ * while staying immune to slow frames inflating the estimate. Falls back to 60Hz
+ * until enough samples exist.
+ */
+function measureBudgetMs(history: readonly number[]): number {
+  const n = history.length;
+  if (n < 4)
+    return 1000 / 60;
+  const sorted = [...history].sort((a, b) => a - b);
+  const p = sorted[Math.floor(n * 0.05)] ?? sorted[0]!;
+  return p > 0 ? p : 1000 / 60;
+}
 
 export function start(container: HTMLElement): () => void {
   container.innerHTML = '';
@@ -207,16 +225,32 @@ export function start(container: HTMLElement): () => void {
   let raf = 0;
   let last = performance.now();
   let acc = 0;
-  const renderStats = new FrameStats(); // frame time → fps + avg/min/1%-low over a window
+  const renderStats = new FrameStats(); // whole-frame wall time → fps + lows over a window
   const simStats = new FrameStats(); //    per-frame cost of stepping the sim
+  const drawStats = new FrameStats(); //   per-frame cost of just renderScene
   let lastUi = 0;
+  let lastSteps = 0; // sim steps run in the most recent frame (>1 under fast-forward)
+  // Long history: once-per-second avg/worst frame time, ~5 min deep, so the perf
+  // graph shows a trend rather than the 1-second FrameStats window. `histMaxMs`
+  // accumulates the worst frame *between* samples so a brief hitch is never
+  // missed by reading a windowed max at sample time.
+  const historyAvg: number[] = [];
+  const historyMax: number[] = [];
+  let histMaxMs = 0;
+  let lastHistoryAt = last; // skip a spurious 0-sample on the very first frame
 
   const frame = (now: number): void => {
     raf = requestAnimationFrame(frame);
     const rawDt = now - last;
     last = now;
     renderStats.sample(rawDt); // measured wall-time (uncapped) so stalls show up
+    if (rawDt > histMaxMs)
+      histMaxMs = rawDt;
     const dt = Math.min(100, rawDt); // cap only what the sim consumes (no spiral)
+
+    // Per-system timing is a side-channel; run it only while the perf panel is
+    // open so a closed panel adds zero overhead at high speed multipliers.
+    session.sim.profiler.enabled = panels.value.perf;
 
     if (speed > 0 && !setupOpen.value) {
       const simStart = performance.now();
@@ -228,6 +262,7 @@ export function start(container: HTMLElement): () => void {
         acc -= SIM_DT_MS;
         ticks += 1;
       }
+      lastSteps = ticks;
       if (ticks > 0)
         simStats.sample(performance.now() - simStart);
     }
@@ -235,20 +270,70 @@ export function start(container: HTMLElement): () => void {
       // Paused (or in setup): freeze the sim. Drop accumulated time so resuming
       // does not fast-forward to "catch up" on the paused wall-clock.
       acc = 0;
+      lastSteps = 0;
     }
 
+    const drawStart = performance.now();
     renderScene(ctx2d, canvas, session.sim, cam, session.terrainCanvas, selectedId);
+    drawStats.sample(performance.now() - drawStart);
+
+    if (now - lastHistoryAt >= HISTORY_SAMPLE_MS) {
+      lastHistoryAt = now;
+      historyAvg.push(renderStats.avgMs);
+      historyMax.push(histMaxMs);
+      histMaxMs = 0;
+      if (historyAvg.length > HISTORY_SAMPLES) {
+        historyAvg.shift();
+        historyMax.shift();
+      }
+    }
 
     if (now - lastUi >= UI_UPDATE_MS) {
       lastUi = now;
       uiTick.value = session.sim.tick;
       uiPopulation.value = session.sim.population();
-      uiFps.value = renderStats.avgFps;
-      uiFpsLow.value = renderStats.low1Fps;
-      uiSimMs.value = simStats.avgMs;
+      if (panels.value.perf)
+        publishPerf();
       refreshInspect();
     }
   };
+
+  // Assemble the throttled perf snapshot from the three FrameStats windows plus
+  // the profiler. Budget + hitch count derive from the whole-frame history.
+  function publishPerf(): void {
+    const frameHistory = renderStats.history; // per-frame, last ~1s: budget + hitches
+    const budgetMs = measureBudgetMs(frameHistory);
+    const threshold = budgetMs * HITCH_BUDGET_MULTIPLE;
+    let hitches = 0;
+    for (const ms of frameHistory) {
+      if (ms > threshold)
+        hitches += 1;
+    }
+    const simMs = simStats.avgMs;
+    const renderMs = drawStats.avgMs;
+    // Approximate split: simMs averages only stepping frames while frameMsAvg
+    // averages every frame, so the three parts don't sum exactly; otherMs is
+    // clamped to avoid a negative sliver.
+    perfSnapshot.value = {
+      fps: renderStats.avgFps,
+      fpsLow1: renderStats.low1Fps,
+      fpsLow01: renderStats.low01Fps,
+      fpsInstant: renderStats.fps,
+      frameMsAvg: renderStats.avgMs,
+      frameMsMin: renderStats.minMs,
+      frameMsMax: renderStats.maxMs,
+      simMs,
+      renderMs,
+      otherMs: Math.max(0, renderStats.avgMs - simMs - renderMs),
+      budgetMs,
+      hitches,
+      stepsPerFrame: lastSteps,
+      creatures: session.sim.population(),
+      historyAvg: historyAvg.slice(),
+      historyMax: historyMax.slice(),
+      systems: session.sim.profiler.timings(),
+    };
+  }
 
   // Drain the tick's events into metrics + the ticker, and sample on cadence.
   function collectTick(): void {

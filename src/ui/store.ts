@@ -23,14 +23,74 @@ export interface TickerEntry {
   text: string;
 }
 
+/** One system's cost for the perf panel's breakdown bars. */
+export interface PerfSystem {
+  name: string;
+  avgMs: number;
+  peakMs: number;
+}
+
+/** A full frame-timing snapshot, published on the UI throttle by the render
+ * loop and read by the perf panel. One signal (not one-per-number) so the
+ * panel re-renders once per update. */
+export interface PerfSnapshot {
+  /** Average / 1% low / 0.1% low / instantaneous fps. */
+  fps: number;
+  fpsLow1: number;
+  fpsLow01: number;
+  fpsInstant: number;
+  /** Whole-frame wall time (ms): average, best, worst in the window. */
+  frameMsAvg: number;
+  frameMsMin: number;
+  frameMsMax: number;
+  /** Split of the average frame: sim step, render, everything else. */
+  simMs: number;
+  renderMs: number;
+  otherMs: number;
+  /** Measured frame budget (display refresh interval, ms). */
+  budgetMs: number;
+  /** Frames over the hitch threshold in the recent window. */
+  hitches: number;
+  /** Sim steps run in the most recent frame (>1 under fast-forward). */
+  stepsPerFrame: number;
+  /** Living creatures. */
+  creatures: number;
+  /** Per-second average frame time (ms), oldest→newest, over a long window
+   * (~5 min) so the graph retains history rather than a 1-second slice. */
+  historyAvg: number[];
+  /** Per-second worst frame time (ms), aligned with `historyAvg` — surfaces
+   * past hitches the average smooths away. */
+  historyMax: number[];
+  /** Per-system cost breakdown, in scheduler execution order. */
+  systems: PerfSystem[];
+}
+
+const EMPTY_PERF: PerfSnapshot = {
+  fps: 0,
+  fpsLow1: 0,
+  fpsLow01: 0,
+  fpsInstant: 0,
+  frameMsAvg: 0,
+  frameMsMin: 0,
+  frameMsMax: 0,
+  simMs: 0,
+  renderMs: 0,
+  otherMs: 0,
+  budgetMs: 1000 / 60,
+  hitches: 0,
+  stepsPerFrame: 0,
+  creatures: 0,
+  historyAvg: [],
+  historyMax: [],
+  systems: [],
+};
+
+/** Live frame-timing snapshot for the perf panel (throttled writes). */
+export const perfSnapshot = signal<PerfSnapshot>(EMPTY_PERF);
+
 /** Live sim readouts, written (throttled) by the render loop, read by the UI. */
 export const uiTick = signal(0);
 export const uiPopulation = signal(0);
-export const uiFps = signal(0);
-/** 1% low fps over the recent window (surfaces stalls the average hides). */
-export const uiFpsLow = signal(0);
-/** Average per-frame cost of stepping the sim, ms (the fast-mode bottleneck). */
-export const uiSimMs = signal(0);
 export const uiSpeed = signal(1);
 export const uiInspect = signal<InspectInfo | null>(null);
 /** Bumped each time the metrics collector samples, to refresh the charts. */
@@ -43,7 +103,7 @@ export const setupOpen = signal(true);
 /** The config the setup screen edits (seeded from the last-started world). */
 export const setupConfig = signal<SetupConfig>(DEFAULT_SETUP);
 
-export type PanelId = 'population' | 'activity' | 'deaths' | 'events' | 'inspect';
+export type PanelId = 'population' | 'activity' | 'deaths' | 'events' | 'perf' | 'inspect';
 
 /** Which windows are open. App-owned; the toolbar toggles these. Loaded from
  * localStorage so closed windows stay closed across reloads. The `inspect`

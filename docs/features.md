@@ -22,6 +22,7 @@ order) and [ideas.md](ideas.md) (the backlog); for the design principles, see th
 | Events | Deterministic per-tick event stream (died / ate / drank) for the future chronicle & statistics. | Medium |
 | Carrying capacity (M2) | Emergent — resource density × regrow sets how many creatures the map sustains; overshoot starves some. | Medium |
 | Rendering | Cached terrain blit + food overlay + culled creature squares, coloured by species. | Medium |
-| Inspect + controls | Click-to-inspect a creature (species, action, needs); tick / population / FPS readouts; speed control. | Medium |
+| Inspect + controls | Click-to-inspect a creature (species, action, needs); tick / population readouts; speed control. | Medium |
 | Observability panel | Preact + Chart.js charts: population over time (per species), activity mix by species, deaths by cause, and a live event ticker; fed by a pure (headless-usable) metrics collector. Each chart/ticker lives in its own draggable, resizable window whose layout **and open/closed state persist** across reloads. | Medium |
+| Perf panel | Frame-timing window: fps (avg / 1% / 0.1% low), frame-time graph against the **measured** display budget, sim vs. render vs. other split, steps-per-frame, hitch count, and a **per-system cost breakdown** (avg + peak) so you can see what the sim spends its time on. Timing is a side-channel (determinism unaffected) and only runs while the panel is open. | Low |
 | Setup screen & map tuning | Pre-game panel: tune world-generation knobs (seed, biome scale, sea level, map size, rivers, latitude/island falloff) and starting populations against a **live map preview**; named presets + localStorage persistence (config saved, map rebuilt on reload). A **New simulation** button returns to it. | Medium |
