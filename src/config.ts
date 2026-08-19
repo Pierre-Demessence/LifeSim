@@ -82,6 +82,24 @@ export const SPATIAL_CELL_SIZE = 8;
 export const SIGHT_RADIUS = 6;
 /** Rescan the surroundings every N ticks (per-species; this is the default). */
 export const SIGHT_SCAN_TICKS = 5;
+/**
+ * Max remembered tiles per resource kind (water, food). The nearest are kept;
+ * farther/older ones are evicted. Navigation only needs the closest known
+ * resource, so this bounds memory (and the cost of sharing/nearest-search)
+ * instead of letting it grow toward "every tile ever seen".
+ */
+export const MEMORY_MAX = 16;
+
+// --- Knowledge sharing -----------------------------------------------------
+// Nearby same-species creatures pool what they have discovered, so a find
+// spreads through a crowd (a town will later share the same way, as an
+// immobile entity).
+/** Talking distance (tiles) for sharing memory (per-species; this is the default). */
+export const SHARE_RADIUS = 5;
+/** Merge memories every N ticks. */
+export const SHARE_TICKS = 10;
+/** Cap partners merged per creature per share tick; gossip spreads the rest. */
+export const SHARE_MAX_PARTNERS = 6;
 
 // --- Death -----------------------------------------------------------------
 /** A lethal need stuck at 0 for this many consecutive ticks kills the agent. */

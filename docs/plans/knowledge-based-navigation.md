@@ -73,8 +73,11 @@ later social layer.*
 - [x] **Explore** when no useful memory exists. v1 reuses the existing random
       wander (blank-slate start; survival tests pass at the chosen sight). A
       *directed* frontier explore is deferred (see open questions).
-- [ ] **Proximity sharing** (→ Layer 2b): nearby same-team entities merge memory
-      lists. One mechanism, tuned per species via the Species record.
+- [x] **Proximity sharing** (Layer 2b, built): on a `SHARE_TICKS` cadence, nearby
+      same-species creatures merge memory `Set`s via the spatial grid (`shareRadius`
+      per species). Each unordered pair merges once (lower id initiates), capped at
+      `SHARE_MAX_PARTNERS` per creature; gossip spreads the rest over ticks. One
+      mechanism — a town will later share the same way as an immobile entity.
 - [x] **Inspect overlay**: clicking a creature shows counts of known water/food
       and plots its remembered tiles on the map (its world-as-believed).
 - [x] Retire the whole-map periodic food flow-field — navigation is now
@@ -107,8 +110,11 @@ sometimes make futile trips; you can watch one individual's knowledge.*
 - **Per-species knobs, not per-species code.** Sight radius, share radius, and
   (later) centralization are fields on the existing Species data record,
   consistent with "species = data, not class."
-- **Never forget, for now.** Memories persist until proven wrong on arrival;
-  revisit only if memory footprint hurts.
+- **Bounded memory (nearest N).** Each creature keeps at most `MEMORY_MAX` (16)
+  tiles per kind — the nearest to itself; farther/older ones are evicted. Started
+  as "never forget", but proximity-sharing + never-forget balloons memory toward
+  "every discovered tile", so it is capped (navigation only needs the closest
+  known resource). Stale food is still forgotten on contact.
 - **Walk-toward-remembered, not global flow-field, in the common case.** Route
   around obstacles by local bump-and-reroute (already how movement handles
   blocked steps) until A\* lands in Layer 3.
@@ -144,9 +150,12 @@ sometimes make futile trips; you can watch one individual's knowledge.*
   merges must run in a fixed (ascending-id) order to keep the state-hash test in
   `test/determinism.test.ts` green. (`Set` iteration is insertion order, so
   memory-driven decisions stay deterministic.)
-- **Deferred perf (backlog)**: `nearestTile` is an O(m) scan of a creature's
-  remembered set on each (re)plan — fine now (search runs on selection, not every
-  tick, and the goal is cached on the brain). Revisit only if long-run memory
-  growth makes it hot, per the never-forget stance.
+- **Deferred perf (backlog)**: resolved for now — `nearestTile` scans a creature's
+  remembered set, which is capped at `MEMORY_MAX` (16), so it is O(16). Two perf
+  fixes shipped after the 7k-creature playtest showed periodic freezes: (1)
+  **stagger** sight + share by `(tick + id) % period` so per-tick cost spreads
+  evenly instead of spiking when all creatures fire on the same tick; (2) the
+  memory **cap** above, which also bounds share-merge cost. Measured ~15 ms/tick
+  at 7000 creatures headless (within the 10 Hz budget).
 - **Seam**: the `Satisfier` switch in `movement.ts` is where remembered-target
   navigation plugs in; `decision.ts` already chooses the active need.

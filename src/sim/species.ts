@@ -8,6 +8,7 @@ import {
   HUNGER_DECAY,
   HUNGER_SEEK,
   REST_RATE,
+  SHARE_RADIUS,
   SIGHT_RADIUS,
   SIGHT_SCAN_TICKS,
   THIRST_DECAY,
@@ -54,6 +55,8 @@ export interface Species {
   readonly sightRadius: number;
   /** Rescan surroundings every N ticks. */
   readonly sightEvery: number;
+  /** Talking distance (tiles) within which same-species creatures share memory. */
+  readonly shareRadius: number;
   /** Render tint. */
   readonly color: string;
   /** One entry per NeedType slot (length NEED_COUNT). */
@@ -81,6 +84,7 @@ const HUMAN: Species = {
   deathGraceTicks: DEATH_GRACE_TICKS,
   sightRadius: SIGHT_RADIUS,
   sightEvery: SIGHT_SCAN_TICKS,
+  shareRadius: SHARE_RADIUS,
   color: '#dcd0b0',
   needs: needs([
     { decay: THIRST_DECAY, seekAt: THIRST_SEEK, recover: DRINK_RATE, lethal: true, satisfier: Satisfier.DrinkAtWater },
@@ -97,6 +101,7 @@ const DEER: Species = {
   deathGraceTicks: DEATH_GRACE_TICKS,
   sightRadius: SIGHT_RADIUS + 1,
   sightEvery: SIGHT_SCAN_TICKS,
+  shareRadius: SHARE_RADIUS + 1,
   color: '#b0703c',
   needs: needs([
     { decay: 0.1, seekAt: 45, recover: 4, lethal: true, satisfier: Satisfier.DrinkAtWater },

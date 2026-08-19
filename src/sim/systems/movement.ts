@@ -69,6 +69,9 @@ export const movementSystem: SchedulableSystem<SimContext> = {
           mem.food.delete(goal); // remembered bush is gone
           goal = -1;
         }
+        // Water needs no equivalent staleness check: a water goal is a fixed
+        // coordinate that stays water even if evicted from memory, and arrival
+        // is decided by adjacentToWater(current), not by the goal tile.
         if (goal < 0)
           goal = nearestTile(known, p.x, p.y, w);
         b.goalTile = goal;
@@ -138,7 +141,11 @@ function stepBy(world: EcsWorld, id: EntityId, p: { x: number; y: number }, mx: 
   return true;
 }
 
-/** Nearest remembered tile to `(px, py)`, or -1 when nothing is remembered. */
+/**
+ * Nearest remembered tile to `(px, py)`, or -1 when nothing is remembered.
+ * Ties break on the lower tile index so the choice is independent of the set's
+ * iteration order (keeps navigation deterministic after memory merges).
+ */
 function nearestTile(known: ReadonlySet<number>, px: number, py: number, w: number): number {
   let best = -1;
   let bestD = Infinity;
@@ -146,7 +153,7 @@ function nearestTile(known: ReadonlySet<number>, px: number, py: number, w: numb
     const tx = (ti % w) + 0.5;
     const ty = Math.floor(ti / w) + 0.5;
     const d = (tx - px) ** 2 + (ty - py) ** 2;
-    if (d < bestD) {
+    if (d < bestD || (d === bestD && ti < best)) {
       bestD = d;
       best = ti;
     }

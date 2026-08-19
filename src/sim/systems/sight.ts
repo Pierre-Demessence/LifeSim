@@ -4,13 +4,15 @@ import type { SimContext } from '../context';
 
 import { BrainDef, MemoryDef, PositionDef, SpeciesIdDef } from '../components';
 import { adjacentToWater, inBounds, isPassable, tileIndex } from '../map';
+import { remember } from '../memory';
 import { SPECIES } from '../species';
 
 /**
  * Field of view: each creature periodically reveals resources within its sight
  * radius and remembers them. Discovered water spots and food tiles feed the
  * memory that movement steers by, so no creature is omniscient. Deterministic:
- * fixed scan order and a tick-gated cadence.
+ * fixed scan order and a tick-gated cadence, staggered by id so the scan cost
+ * spreads across ticks instead of spiking on one.
  */
 export const sightSystem: SchedulableSystem<SimContext> = {
   name: 'sight',
@@ -24,7 +26,7 @@ export const sightSystem: SchedulableSystem<SimContext> = {
 
     for (const [id] of brains) {
       const species = SPECIES[speciesIds.get(id)!];
-      if (tick % species.sightEvery !== 0)
+      if ((tick + id) % species.sightEvery !== 0)
         continue;
       const p = positions.get(id)!;
       const mem = memories.get(id)!;
@@ -42,9 +44,9 @@ export const sightSystem: SchedulableSystem<SimContext> = {
             continue;
           const ti = tileIndex(x, y, terrain.w);
           if (isPassable(terrain, x, y) && adjacentToWater(terrain, x, y))
-            mem.water.add(ti);
+            remember(mem.water, ti, p.x, p.y, terrain.w);
           if (food.amount[ti] > 0)
-            mem.food.add(ti);
+            remember(mem.food, ti, p.x, p.y, terrain.w);
         }
       }
     }

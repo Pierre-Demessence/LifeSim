@@ -18,7 +18,7 @@ import { Satisfier, SPECIES } from '../species';
  */
 export const decisionSystem: SchedulableSystem<SimContext> = {
   name: 'decision',
-  runAfter: ['sight'],
+  runAfter: ['share'],
   run(ctx) {
     const brains = ctx.world.getStore(BrainDef);
     const needs = ctx.world.getStore(NeedsDef);
