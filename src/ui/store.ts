@@ -1,5 +1,6 @@
 import { signal } from '@preact/signals';
 
+import { loadPanels, savePanels } from './persistence';
 import { DEFAULT_SETUP, type SetupConfig } from '../sim/setup';
 
 export interface InspectInfo {
@@ -36,18 +37,16 @@ export const setupConfig = signal<SetupConfig>(DEFAULT_SETUP);
 
 export type PanelId = 'population' | 'activity' | 'deaths' | 'events' | 'inspect';
 
-/** Which windows are open. App-owned; the toolbar toggles these. */
-export const panels = signal<Record<PanelId, boolean>>({
-  population: true,
-  activity: true,
-  deaths: true,
-  events: true,
-  inspect: false,
-});
+/** Which windows are open. App-owned; the toolbar toggles these. Loaded from
+ * localStorage so closed windows stay closed across reloads. The `inspect`
+ * window is transient (auto-opens on creature click) and always starts closed. */
+export const panels = signal<Record<PanelId, boolean>>(loadPanels());
 
 export function setPanel(id: PanelId, open: boolean): void {
-  if (panels.value[id] !== open)
+  if (panels.value[id] !== open) {
     panels.value = { ...panels.value, [id]: open };
+    savePanels(panels.value);
+  }
 }
 
 export function togglePanel(id: PanelId): void {

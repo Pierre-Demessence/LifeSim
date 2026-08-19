@@ -40,7 +40,8 @@ function App() {
   - `open: boolean` — parent-controlled visibility (unmounted when false).
   - `defaultPosition?`, `defaultSize?`, `minSize?`
   - `persistKey?: string` — when set, position/size/minimized persist to
-    localStorage (and survive open/close toggles).
+    localStorage (minimized survives page reloads; reopening a window that was
+    closed shows it restored, not minimized).
   - `onClose?: () => void`
   - `children`
 

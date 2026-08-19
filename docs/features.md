@@ -23,5 +23,5 @@ order) and [ideas.md](ideas.md) (the backlog); for the design principles, see th
 | Carrying capacity (M2) | Emergent — resource density × regrow sets how many creatures the map sustains; overshoot starves some. | Medium |
 | Rendering | Cached terrain blit + food overlay + culled creature squares, coloured by species. | Medium |
 | Inspect + controls | Click-to-inspect a creature (species, action, needs); tick / population / FPS readouts; speed control. | Medium |
-| Observability panel | Preact + Chart.js charts: population over time (per species), activity mix by species, deaths by cause, and a live event ticker; fed by a pure (headless-usable) metrics collector. | Medium |
+| Observability panel | Preact + Chart.js charts: population over time (per species), activity mix by species, deaths by cause, and a live event ticker; fed by a pure (headless-usable) metrics collector. Each chart/ticker lives in its own draggable, resizable window whose layout **and open/closed state persist** across reloads. | Medium |
 | Setup screen & map tuning | Pre-game panel: tune world-generation knobs (seed, biome scale, sea level, map size, rivers, latitude/island falloff) and starting populations against a **live map preview**; named presets + localStorage persistence (config saved, map rebuilt on reload). A **New simulation** button returns to it. | Medium |

@@ -60,6 +60,18 @@ export function Window(props: WindowProps) {
     return () => clearTimeout(t);
   }, [persistKey, pos, size, minimized]);
 
+  // Reopening a closed window shows it restored, not minimized: clear the
+  // minimized flag when `open` flips from false to true. This relies on the
+  // window staying mounted while closed (rendering null), so the transition is
+  // observable; a fresh page load is not a transition, so a window minimized at
+  // reload stays minimized.
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (open && !wasOpen.current)
+      setMinimized(false);
+    wasOpen.current = open;
+  }, [open]);
+
   // Flush the latest layout on unmount (e.g. window closed) so a quick
   // move-then-close is not lost by the debounce.
   useEffect(() => {
