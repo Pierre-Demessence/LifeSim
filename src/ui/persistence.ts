@@ -1,43 +1,89 @@
 // localStorage persistence for UI state: the setup screen (the last-started
-// config so a reload resumes the same world, plus named presets) and which
-// windows are open/closed. We store the CONFIG (the recipe), not the generated
-// map — generation is deterministic, so rebuilding from the config reproduces
-// the identical world at a fraction of the size.
+// config so a reload resumes the same world, plus named presets), which
+// windows are open/closed, and each window's layout (position/size/minimized).
+// All of it lives in ONE blob (`lifesim.state`) so DevTools shows a single
+// entry. We store the CONFIG (the recipe), not the generated map — generation
+// is deterministic, so rebuilding from the config reproduces the identical
+// world at a fraction of the size.
+//
+// PRE-PROD: the blob is deliberately UNVERSIONED — a missing, corrupt or
+// partial save simply resets to defaults. No migration / backward-compat is
+// needed until there are real saves to protect; add a version field + a
+// migration step only when the app ships (see docs/agent/README.md).
 
 import type { PanelId } from './store';
+import type { StorageLike } from '../winkit/types';
 import { DEFAULT_SETUP, type SetupConfig } from '../sim/setup';
 
-/** Bump when the generation algorithm changes in a way that invalidates saves. */
-const CONFIG_VERSION = 1;
-/** Bump if the panel open/closed layout ever needs migration. */
-const PANELS_VERSION = 1;
-const ACTIVE_KEY = 'lifesim.setup.active';
-const PRESETS_KEY = 'lifesim.setup.presets';
-const PANELS_KEY = 'lifesim.ui.panels';
+const STATE_KEY = 'lifesim.state';
+/** winkit `persistKey` prefix routed into the blob's `windows` section. */
+const WINDOWS_PREFIX = 'lifesim.win.';
 
-interface Stored<T> {
-  version: number;
-  data: T;
+interface PersistedState {
+  setup: {
+    /** Last-started config, so a reload resumes the same world. */
+    active?: Partial<SetupConfig>;
+    /** Named presets saved from the setup screen. */
+    presets: Record<string, Partial<SetupConfig>>;
+  };
+  ui: {
+    /** Which windows were open last session. */
+    panels?: Partial<Record<PanelId, boolean>>;
+  };
+  /** Per-window layout (position/size/minimized), keyed by the winkit
+   * `persistKey` suffix (e.g. `population`). Stored as parsed objects. */
+  windows: Record<string, unknown>;
 }
 
-function readJSON<T>(key: string, version: number): T | null {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw)
-      return null;
-    const parsed = JSON.parse(raw) as Stored<T>;
-    if (!parsed || parsed.version !== version)
-      return null;
-    return parsed.data;
-  }
-  catch {
-    return null;
-  }
+/** In-memory copy of the blob. All writes go through this then flush(), so a
+ * debounced window save can never clobber the setup/presets/panels sections. */
+let state: PersistedState | null = null;
+
+function defaultState(): PersistedState {
+  return { setup: { presets: {} }, ui: {}, windows: {} };
 }
 
-function writeJSON<T>(key: string, version: number, data: T): void {
+/** Read the blob, tolerating a missing or corrupt entry (falls back to
+ * defaults). No versioning pre-prod — see the header note. */
+function loadState(): PersistedState {
+  if (state === null) {
+    try {
+      const raw = localStorage.getItem(STATE_KEY);
+      const parsed = raw ? (JSON.parse(raw) as Partial<PersistedState>) : null;
+      state = parsed && typeof parsed === 'object' ? normalizeBlob(parsed) : defaultState();
+    }
+    catch {
+      state = defaultState();
+    }
+  }
+  return state;
+}
+
+/** Coalesce a stored section that must be a plain object; anything else
+ * (missing, an array, or a non-object from a hand-edited blob) resets to
+ * defaults. */
+function asObject<T>(value: unknown): T | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as T) : undefined;
+}
+
+/** Fill any missing or wrong-typed sections with defaults so a hand-edited or
+ * corrupt blob can never crash the public getters. */
+function normalizeBlob(parsed: Partial<PersistedState>): PersistedState {
+  return {
+    setup: {
+      active: asObject<Partial<SetupConfig>>(parsed.setup?.active),
+      presets: asObject<Record<string, Partial<SetupConfig>>>(parsed.setup?.presets) ?? {},
+    },
+    ui: {
+      panels: asObject<Partial<Record<PanelId, boolean>>>(parsed.ui?.panels),
+    },
+    windows: asObject<Record<string, unknown>>(parsed.windows) ?? {},
+  };
+}
+
+function flush(): void {
   try {
-    localStorage.setItem(key, JSON.stringify({ version, data }));
+    localStorage.setItem(STATE_KEY, JSON.stringify(loadState()));
   }
   catch {
     // localStorage may be unavailable (private mode) or over quota — ignore.
@@ -59,34 +105,32 @@ function normalize(config: Partial<SetupConfig>): SetupConfig {
 }
 
 export function loadActiveConfig(): SetupConfig | null {
-  const data = readJSON<Partial<SetupConfig>>(ACTIVE_KEY, CONFIG_VERSION);
+  const data = loadState().setup.active;
   return data ? normalize(data) : null;
 }
 
 export function saveActiveConfig(config: SetupConfig): void {
-  writeJSON(ACTIVE_KEY, CONFIG_VERSION, config);
+  loadState().setup.active = config;
+  flush();
 }
 
 export function loadPresets(): Record<string, SetupConfig> {
-  const data = readJSON<Record<string, Partial<SetupConfig>>>(PRESETS_KEY, CONFIG_VERSION) ?? {};
   const out: Record<string, SetupConfig> = {};
-  for (const [name, cfg] of Object.entries(data))
+  for (const [name, cfg] of Object.entries(loadState().setup.presets))
     out[name] = normalize(cfg);
   return out;
 }
 
 export function savePreset(name: string, config: SetupConfig): Record<string, SetupConfig> {
-  const presets = loadPresets();
-  presets[name] = config;
-  writeJSON(PRESETS_KEY, CONFIG_VERSION, presets);
-  return presets;
+  loadState().setup.presets[name] = config;
+  flush();
+  return loadPresets();
 }
 
 export function deletePreset(name: string): Record<string, SetupConfig> {
-  const presets = loadPresets();
-  delete presets[name];
-  writeJSON(PRESETS_KEY, CONFIG_VERSION, presets);
-  return presets;
+  delete loadState().setup.presets[name];
+  flush();
+  return loadPresets();
 }
 
 const DEFAULT_PANELS: Record<PanelId, boolean> = {
@@ -105,13 +149,36 @@ const PERSISTED_PANELS: readonly PanelId[] = ['population', 'activity', 'deaths'
 /** Which windows were open last session, merged over the defaults so a missing
  * or partial save (or a future panel id) degrades to the normal layout. */
 export function loadPanels(): Record<PanelId, boolean> {
-  const data = readJSON<Partial<Record<PanelId, boolean>>>(PANELS_KEY, PANELS_VERSION);
-  return { ...DEFAULT_PANELS, ...data, inspect: false };
+  return { ...DEFAULT_PANELS, ...loadState().ui.panels, inspect: false };
 }
 
 export function savePanels(open: Record<PanelId, boolean>): void {
   const persisted: Partial<Record<PanelId, boolean>> = {};
   for (const id of PERSISTED_PANELS)
     persisted[id] = open[id];
-  writeJSON(PANELS_KEY, PANELS_VERSION, persisted);
+  loadState().ui.panels = persisted;
+  flush();
 }
+
+/** Storage adapter that routes winkit `persistKey`s (e.g. `lifesim.win.population`)
+ * into the blob's `windows` section instead of separate localStorage entries.
+ * Any other key is ignored (returns null / drops the write). */
+export const windowLayoutStorage: StorageLike = {
+  getItem(key) {
+    if (!key.startsWith(WINDOWS_PREFIX))
+      return null;
+    const layout = loadState().windows[key.slice(WINDOWS_PREFIX.length)];
+    return layout == null ? null : JSON.stringify(layout);
+  },
+  setItem(key, value) {
+    if (!key.startsWith(WINDOWS_PREFIX))
+      return;
+    try {
+      loadState().windows[key.slice(WINDOWS_PREFIX.length)] = JSON.parse(value);
+      flush();
+    }
+    catch {
+      // Malformed layout payload — ignore, keep the previous state.
+    }
+  },
+};

@@ -6,6 +6,7 @@ import { Window, WindowLayer } from '../winkit';
 import { ActivityChart, DeathsChart, PopulationChart } from './Charts';
 import { EventTicker } from './EventTicker';
 import { InspectPanel } from './InspectPanel';
+import { windowLayoutStorage } from './persistence';
 import { Setup } from './Setup';
 import { panels, setPanel, setupConfig, setupOpen, uiInspect } from './store';
 import { Toolbar } from './Toolbar';
@@ -30,6 +31,7 @@ export function App({ sim, metrics, onSetSpeed, onStart, onNewSimulation }: AppP
           title="Population"
           open={open.population}
           persistKey="lifesim.win.population"
+          storage={windowLayoutStorage}
           defaultPosition={{ x: 24, y: 64 }}
           defaultSize={{ w: 380, h: 240 }}
           onClose={() => setPanel('population', false)}
@@ -40,6 +42,7 @@ export function App({ sim, metrics, onSetSpeed, onStart, onNewSimulation }: AppP
           title="Activity by species"
           open={open.activity}
           persistKey="lifesim.win.activity"
+          storage={windowLayoutStorage}
           defaultPosition={{ x: 24, y: 320 }}
           defaultSize={{ w: 380, h: 220 }}
           onClose={() => setPanel('activity', false)}
@@ -50,6 +53,7 @@ export function App({ sim, metrics, onSetSpeed, onStart, onNewSimulation }: AppP
           title="Deaths by cause"
           open={open.deaths}
           persistKey="lifesim.win.deaths"
+          storage={windowLayoutStorage}
           defaultPosition={{ x: 420, y: 64 }}
           defaultSize={{ w: 380, h: 240 }}
           onClose={() => setPanel('deaths', false)}
@@ -60,6 +64,7 @@ export function App({ sim, metrics, onSetSpeed, onStart, onNewSimulation }: AppP
           title="Events"
           open={open.events}
           persistKey="lifesim.win.events"
+          storage={windowLayoutStorage}
           defaultPosition={{ x: 420, y: 320 }}
           defaultSize={{ w: 300, h: 200 }}
           onClose={() => setPanel('events', false)}
@@ -70,6 +75,7 @@ export function App({ sim, metrics, onSetSpeed, onStart, onNewSimulation }: AppP
           title={inspect ? `${inspect.species} #${inspect.id}` : 'Inspect'}
           open={open.inspect}
           persistKey="lifesim.win.inspect"
+          storage={windowLayoutStorage}
           defaultPosition={{ x: 820, y: 64 }}
           defaultSize={{ w: 230, h: 200 }}
           onClose={() => setPanel('inspect', false)}

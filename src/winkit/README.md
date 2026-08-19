@@ -37,11 +37,16 @@ function App() {
   whatever is behind (e.g. a `<canvas>`).
 - **`<Window>`** — a floating panel. Props (`WindowProps`):
   - `title: string`
-  - `open: boolean` — parent-controlled visibility (unmounted when false).
+  - `open: boolean` — parent-controlled visibility. When false the window
+    renders nothing but stays mounted, so its layout state (position/size/
+    minimized) is kept.
   - `defaultPosition?`, `defaultSize?`, `minSize?`
   - `persistKey?: string` — when set, position/size/minimized persist to
     localStorage (minimized survives page reloads; reopening a window that was
     closed shows it restored, not minimized).
+  - `storage?: StorageLike` — where the layout is persisted (`{ getItem,
+    setItem }`). Defaults to `localStorage`; pass a stable object to route
+    persistence elsewhere (e.g. a shared app save blob).
   - `onClose?: () => void`
   - `children`
 

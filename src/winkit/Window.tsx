@@ -1,4 +1,4 @@
-import type { Point, Size, WindowProps } from './types';
+import type { Point, Size, StorageLike, WindowProps } from './types';
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 
@@ -10,11 +10,14 @@ interface SavedLayout {
   minimized?: boolean;
 }
 
-function loadLayout(key?: string): SavedLayout | null {
-  if (!key)
-    return null;
+const defaultStorage: StorageLike = {
+  getItem: key => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
+};
+
+function loadLayout(storage: StorageLike, key: string): SavedLayout | null {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = storage.getItem(key);
     return raw ? (JSON.parse(raw) as SavedLayout) : null;
   }
   catch {
@@ -22,9 +25,9 @@ function loadLayout(key?: string): SavedLayout | null {
   }
 }
 
-function saveLayout(key: string, data: SavedLayout): void {
+function saveLayout(storage: StorageLike, key: string, data: SavedLayout): void {
   try {
-    localStorage.setItem(key, JSON.stringify(data));
+    storage.setItem(key, JSON.stringify(data));
   }
   catch {
     // Ignore storage failures (private mode, quota).
@@ -41,10 +44,14 @@ const DEFAULT_MIN: Size = { w: 180, h: 120 };
  * `persistKey`, layout survives reloads (and open/close toggles).
  */
 export function Window(props: WindowProps) {
-  const { title, open, defaultPosition, defaultSize, minSize, persistKey, onClose, children } = props;
+  const { title, open, defaultPosition, defaultSize, minSize, persistKey, storage: storageProp, onClose, children } = props;
   const layer = useWindowLayer();
 
-  const [initial] = useState(() => loadLayout(persistKey));
+  // Capture the storage once so its identity is stable across renders: the
+  // debounced save and unmount-flush effects depend on it not changing.
+  const [storage] = useState(() => storageProp ?? defaultStorage);
+
+  const [initial] = useState(() => (persistKey ? loadLayout(storage, persistKey) : null));
   const [pos, setPos] = useState<Point>(initial?.pos ?? defaultPosition ?? DEFAULT_POS);
   const [size, setSize] = useState<Size>(initial?.size ?? defaultSize ?? DEFAULT_SIZE);
   const [minimized, setMinimized] = useState<boolean>(initial?.minimized ?? false);
@@ -56,9 +63,9 @@ export function Window(props: WindowProps) {
   useEffect(() => {
     if (!persistKey)
       return;
-    const t = setTimeout(() => saveLayout(persistKey, { pos, size, minimized }), 300);
+    const t = setTimeout(() => saveLayout(storage, persistKey, { pos, size, minimized }), 300);
     return () => clearTimeout(t);
-  }, [persistKey, pos, size, minimized]);
+  }, [persistKey, pos, size, minimized, storage]);
 
   // Reopening a closed window shows it restored, not minimized: clear the
   // minimized flag when `open` flips from false to true. This relies on the
@@ -77,9 +84,9 @@ export function Window(props: WindowProps) {
   useEffect(() => {
     return () => {
       if (persistKey)
-        saveLayout(persistKey, latest.current);
+        saveLayout(storage, persistKey, latest.current);
     };
-  }, [persistKey]);
+  }, [persistKey, storage]);
 
   const bringToFront = (): void => setZ(layer.focus());
 

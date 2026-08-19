@@ -33,7 +33,7 @@ src/
     Toolbar.tsx        Fixed bar: speed + stats + one toggle per window + New simulation.
     Charts.tsx         Population/Activity/Deaths Chart.js components (window bodies).
     Setup.tsx          Pre-game setup overlay: live map preview + generation/population sliders + presets + Start.
-    persistence.ts     localStorage of the active setup config + named presets (versioned).
+    persistence.ts     localStorage as ONE unversioned blob (lifesim.state): active setup config, named presets, panel open-state, window layouts. Resets to defaults if missing/corrupt (pre-prod — no migration).
     InspectPanel.tsx   Selected-creature needs. EventTicker.tsx: recent events. styles.css: app styles.
 test/
   determinism.test.ts  Determinism (incl. food), seed divergence, survival, food loop + starvation.

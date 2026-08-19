@@ -45,3 +45,9 @@ direction.
 - All tunables live in `src/config.ts`.
 - tsconfig bans TS enums, namespaces, and constructor parameter properties
   (`erasableSyntaxOnly`); type-only imports must be `import type`.
+- **Persistence (`src/ui/persistence.ts`) is UNVERSIONED and has NO migration
+  until the app ships.** The whole UI save lives in one `lifesim.state` blob; a
+  missing/corrupt/partial blob just resets to defaults. Do NOT add versioning,
+  backward-compat, or a migration step while pre-production. When a real
+  release exists and save-shape changes matter, THEN add a `version` field and
+  a migration path in the same change.
