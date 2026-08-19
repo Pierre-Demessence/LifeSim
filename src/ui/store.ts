@@ -12,6 +12,10 @@ export interface InspectInfo {
   energy: number;
   x: number;
   y: number;
+  /** How many water spots this creature has discovered. */
+  knownWater: number;
+  /** How many food tiles this creature remembers. */
+  knownFood: number;
 }
 
 export interface TickerEntry {

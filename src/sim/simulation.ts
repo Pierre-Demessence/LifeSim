@@ -8,9 +8,9 @@ import type { SetupConfig } from './setup';
 import { EcsWorld, Scheduler } from '@pierre/ecs';
 import { makeSeededRng } from '@pierre/ecs/modules/rng';
 
-import { FOOD_FLOW_REBUILD_TICKS, NEEDS_MAX, SPATIAL_CELL_SIZE } from '../config';
-import { Action, BrainDef, CreatureTag, NEED_COUNT, NeedsDef, PositionDef, SpeciesIdDef } from './components';
-import { computeFoodFlow, computeWaterFlow } from './flowfield';
+import { NEEDS_MAX, SPATIAL_CELL_SIZE } from '../config';
+import { Action, BrainDef, CreatureTag, MemoryDef, NEED_COUNT, NeedsDef, PositionDef, SpeciesIdDef } from './components';
+import { computeWaterFlow } from './flowfield';
 import { createFoodLayer } from './food';
 import { computeStateHash } from './hash';
 import { generateWorld, isPassable, tileIndex } from './map';
@@ -22,7 +22,6 @@ import { SYSTEMS } from './systems';
 export interface Simulation {
   readonly world: EcsWorld;
   readonly terrain: WorldMap;
-  readonly flow: FlowField;
   readonly food: FoodLayer;
   /** Current tick number (advances by one per `step`). */
   readonly tick: number;
@@ -46,6 +45,7 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
   world.registerComponent(NeedsDef);
   world.registerComponent(BrainDef);
   world.registerComponent(SpeciesIdDef);
+  world.registerComponent(MemoryDef);
   world.registerTag(CreatureTag);
 
   // Index creature positions so "who is near here?" (click-select now, the
@@ -66,6 +66,7 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
   const needs = world.getStore(NeedsDef);
   const brains = world.getStore(BrainDef);
   const speciesIds = world.getStore(SpeciesIdDef);
+  const memories = world.getStore(MemoryDef);
   const creatures = world.getTag(CreatureTag);
 
   // Precompute spawnable tiles once — passable AND able to reach water — so
@@ -86,8 +87,9 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
     for (let k = 0; k < NEED_COUNT; k++)
       n[k] = 55 + rng() * (NEEDS_MAX - 55);
     needs.set(id, n);
-    brains.set(id, { action: Action.Idle, activeNeed: -1, targetX: px, targetY: py, sinceEmptyTicks: 0 });
+    brains.set(id, { action: Action.Idle, activeNeed: -1, targetX: px, targetY: py, goalTile: -1, sinceEmptyTicks: 0 });
     speciesIds.set(id, speciesId);
+    memories.set(id, { water: new Set(), food: new Set() });
     creatures.add(id);
   };
 
@@ -104,9 +106,7 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
     world,
     rng,
     terrain,
-    flow,
     food,
-    foodFlow: computeFoodFlow(terrain, food.amount),
     events: [],
     tick: 0,
   };
@@ -114,19 +114,13 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
   return {
     world,
     terrain,
-    flow,
     food,
     events: ctx.events,
     get tick() {
       return ctx.tick;
     },
     step() {
-      // Food is dynamic; refresh its flow-field on a fixed cadence (cheap, and
-      // keeps the rebuild deterministic). The initial field is built at
-      // construction, so tick 0 needs no rebuild.
       ctx.events.length = 0;
-      if (ctx.tick > 0 && ctx.tick % FOOD_FLOW_REBUILD_TICKS === 0)
-        ctx.foodFlow = computeFoodFlow(terrain, food.amount);
       scheduler.run(ctx);
       world.endOfTick();
       ctx.tick += 1;

@@ -7,17 +7,17 @@ import type { SimContext } from '../context';
 import type { WorldMap } from '../map';
 
 import { ARRIVE_EPS } from '../../config';
-import { Action, BrainDef, PositionDef, SpeciesIdDef } from '../components';
-import { DIR_VECTORS } from '../flowfield';
-import { biomeAt, FORAGEABLE, isPassable, tileIndex } from '../map';
+import { Action, BrainDef, MemoryDef, PositionDef, SpeciesIdDef } from '../components';
+import { adjacentToWater, biomeAt, FORAGEABLE, isPassable, tileIndex } from '../map';
 import { Satisfier, SPECIES } from '../species';
 import { pickWanderTarget } from './decision';
 
 /**
  * Advance each creature toward its goal. Seekers route through their species
- * satisfier (the navigation seam): flow-field seekers follow the arrow;
- * grazers head for grazeable ground; on arrival they flip to Recover. Wanderers
- * step straight at their target. Impassable tiles block movement.
+ * satisfier (the navigation seam): grazers head for grazeable ground; water /
+ * food seekers steer toward the nearest tile they *remember* and explore when
+ * nothing useful is known. On arrival they flip to Recover. Wanderers step
+ * straight at their target. Impassable tiles block movement.
  */
 export const movementSystem: SchedulableSystem<SimContext> = {
   name: 'movement',
@@ -26,7 +26,8 @@ export const movementSystem: SchedulableSystem<SimContext> = {
     const brains = ctx.world.getStore(BrainDef);
     const positions = ctx.world.getStore(PositionDef);
     const speciesIds = ctx.world.getStore(SpeciesIdDef);
-    const { flow, foodFlow, terrain, rng, world } = ctx;
+    const memories = ctx.world.getStore(MemoryDef);
+    const { terrain, rng, world, food } = ctx;
 
     for (const [id, b] of brains) {
       const p = positions.get(id)!;
@@ -44,19 +45,51 @@ export const movementSystem: SchedulableSystem<SimContext> = {
           continue;
         }
 
-        const field = satisfier === Satisfier.ForageBush ? foodFlow : flow;
-        const ti = tileIndex(Math.floor(p.x), Math.floor(p.y), terrain.w);
-        const d = field.dist[ti];
-        if (d === 0) {
+        // Memory-based satisfiers (water / food): steer toward the nearest
+        // remembered point; explore when nothing useful is known. A remembered
+        // bush that has since been eaten is forgotten on contact.
+        const w = terrain.w;
+        const cx = Math.floor(p.x);
+        const cy = Math.floor(p.y);
+        const seekWater = satisfier === Satisfier.DrinkAtWater;
+
+        const atGoal = seekWater
+          ? adjacentToWater(terrain, cx, cy)
+          : food.amount[tileIndex(cx, cy, w)] > 0;
+        if (atGoal) {
           b.action = Action.Recover;
+          b.goalTile = -1;
           continue;
         }
-        if (d < 0) {
-          b.action = Action.Idle;
+
+        const mem = memories.get(id)!;
+        const known = seekWater ? mem.water : mem.food;
+        let goal = b.goalTile;
+        if (goal >= 0 && !seekWater && food.amount[goal] === 0) {
+          mem.food.delete(goal); // remembered bush is gone
+          goal = -1;
+        }
+        if (goal < 0)
+          goal = nearestTile(known, p.x, p.y, w);
+        b.goalTile = goal;
+
+        if (goal < 0) {
+          wanderStep(world, id, b, p, species.wanderRadius, speed, terrain, rng); // explore
           continue;
         }
-        const v = DIR_VECTORS[field.dir[ti]];
-        stepBy(world, id, p, v[0] * speed, v[1] * speed, terrain);
+
+        const gx = (goal % w) + 0.5;
+        const gy = Math.floor(goal / w) + 0.5;
+        const gdx = gx - p.x;
+        const gdy = gy - p.y;
+        const glen = Math.hypot(gdx, gdy);
+        if (glen > 1e-6) {
+          const gs = Math.min(speed, glen) / glen;
+          if (!stepBy(world, id, p, gdx * gs, gdy * gs, terrain)) {
+            wanderStep(world, id, b, p, species.wanderRadius, speed, terrain, rng); // blocked: crude detour
+            b.goalTile = -1;
+          }
+        }
       }
       else if (b.action === Action.Wander) {
         const dx = b.targetX - p.x;
@@ -103,4 +136,20 @@ function stepBy(world: EcsWorld, id: EntityId, p: { x: number; y: number }, mx: 
     return false;
   world.move(id, nx, ny);
   return true;
+}
+
+/** Nearest remembered tile to `(px, py)`, or -1 when nothing is remembered. */
+function nearestTile(known: ReadonlySet<number>, px: number, py: number, w: number): number {
+  let best = -1;
+  let bestD = Infinity;
+  for (const ti of known) {
+    const tx = (ti % w) + 0.5;
+    const ty = Math.floor(ti / w) + 0.5;
+    const d = (tx - px) ** 2 + (ty - py) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = ti;
+    }
+  }
+  return best;
 }

@@ -23,6 +23,7 @@ export function InspectPanel() {
       <NeedBar label="Thirst" value={info.thirst} />
       <NeedBar label="Hunger" value={info.hunger} />
       <NeedBar label="Energy" value={info.energy} />
+      <div class="ls-row">Knows: <b>{info.knownWater}</b> water, <b>{info.knownFood}</b> food</div>
     </div>
   );
 }

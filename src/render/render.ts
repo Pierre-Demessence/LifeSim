@@ -1,7 +1,7 @@
 import type { Simulation } from '../sim/simulation';
 import type { Camera } from './camera';
 
-import { BrainDef, PositionDef, SpeciesIdDef } from '../sim/components';
+import { BrainDef, MemoryDef, PositionDef, SpeciesIdDef } from '../sim/components';
 import { tileIndex } from '../sim/map';
 import { SPECIES } from '../sim/species';
 
@@ -60,6 +60,13 @@ export function renderScene(
   if (selectedId !== null) {
     const p = positions.get(selectedId);
     if (p) {
+      // What this creature has discovered: its remembered water + food tiles.
+      const mem = sim.world.getStore(MemoryDef).get(selectedId);
+      if (mem) {
+        const dot = Math.max(2, cam.zoom * 0.6);
+        drawKnown(ctx2d, mem.water, mapW, cam, width, height, dot, 'rgba(90,150,240,0.85)');
+        drawKnown(ctx2d, mem.food, mapW, cam, width, height, dot, 'rgba(120,205,80,0.95)');
+      }
       const sx = (p.x - cam.x) * cam.zoom;
       const sy = (p.y - cam.y) * cam.zoom;
       const r = Math.max(6, size * 1.5);
@@ -67,5 +74,28 @@ export function renderScene(
       ctx2d.lineWidth = 2;
       ctx2d.strokeRect(sx - r, sy - r, r * 2, r * 2);
     }
+  }
+}
+
+/** Plot remembered tiles as small dots, culled to the viewport. */
+function drawKnown(
+  ctx2d: CanvasRenderingContext2D,
+  tiles: Iterable<number>,
+  mapW: number,
+  cam: Camera,
+  width: number,
+  height: number,
+  dot: number,
+  color: string,
+): void {
+  ctx2d.fillStyle = color;
+  for (const ti of tiles) {
+    const tx = ti % mapW;
+    const ty = (ti / mapW) | 0;
+    const sx = (tx + 0.5 - cam.x) * cam.zoom;
+    const sy = (ty + 0.5 - cam.y) * cam.zoom;
+    if (sx < -dot || sy < -dot || sx > width + dot || sy > height + dot)
+      continue;
+    ctx2d.fillRect(sx - dot / 2, sy - dot / 2, dot, dot);
   }
 }

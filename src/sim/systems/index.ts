@@ -8,10 +8,12 @@ import { regrowSystem } from './food';
 import { movementSystem } from './movement';
 import { needsDecaySystem } from './needs';
 import { recoverSystem } from './recover';
+import { sightSystem } from './sight';
 
 /** All simulation systems. Order is enforced by their `runAfter` declarations. */
 export const SYSTEMS: readonly SchedulableSystem<SimContext>[] = [
   needsDecaySystem,
+  sightSystem,
   decisionSystem,
   movementSystem,
   recoverSystem,

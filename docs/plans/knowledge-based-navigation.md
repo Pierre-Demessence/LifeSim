@@ -60,24 +60,26 @@ later social layer.*
 
 ### Layer 2 — Field of view + remembered *things* (the visible payoff)
 
-- [ ] **Sight**: each creature reveals resources within a per-species sight
-      radius (periodically, not necessarily every tick, for cost).
-- [ ] **Memory of things**: a per-creature list of remembered resource points
-      (type + coordinate + last-seen), never forgotten for now (revisit if it
-      grows too large).
-- [ ] **Navigate toward the nearest remembered thing** that satisfies the active
-      need; on arrival, verify and update memory (gone → drop it, re-plan).
-- [ ] **Explore** when no useful memory exists — a directed wander toward
-      unexplored space, not a beeline. (Exploration strategy is an open question
-      below.)
-- [ ] **Proximity sharing**: nearby same-team entities merge memory lists (keep
-      the most-recent last-seen per point). One mechanism, tuned per species via
-      the existing Species record (share radius; later, whether it centralizes).
-- [ ] **Inspect overlay**: clicking a creature shows *its own* remembered map —
-      the world as it believes it to be (natural because memory is per-individual
-      data).
-- [ ] Retire / shrink the whole-map periodic flow-field in the common "I know
-      where it is" case (perf win — see notes).
+**2a (built):**
+
+- [x] **Sight**: each creature reveals resources within a per-species sight
+      radius (`SIGHT_RADIUS` = 6, deer 7) every `SIGHT_SCAN_TICKS` = 5 ticks.
+- [x] **Memory of things**: a per-creature `Memory` component of remembered
+      water + food tile indices, never forgotten (revisit if it grows too large).
+- [x] **Navigate toward the nearest remembered thing** that satisfies the active
+      need; on arrival, verify and update memory (eaten bush → drop it, re-plan).
+      The goal tile is cached on the brain so nearest-search runs only on
+      (re)selection, not every tick.
+- [x] **Explore** when no useful memory exists. v1 reuses the existing random
+      wander (blank-slate start; survival tests pass at the chosen sight). A
+      *directed* frontier explore is deferred (see open questions).
+- [ ] **Proximity sharing** (→ Layer 2b): nearby same-team entities merge memory
+      lists. One mechanism, tuned per species via the Species record.
+- [x] **Inspect overlay**: clicking a creature shows counts of known water/food
+      and plots its remembered tiles on the map (its world-as-believed).
+- [x] Retire the whole-map periodic food flow-field — navigation is now
+      memory-driven; `computeFoodFlow` removed (`computeWaterFlow` kept only for
+      water-reachable spawn selection). Perf win: the 15-tick full-map BFS is gone.
 
 *Visible change: creatures explore, discover, cluster toward found resources,
 sometimes make futile trips; you can watch one individual's knowledge.*
@@ -120,9 +122,10 @@ sometimes make futile trips; you can watch one individual's knowledge.*
   unexplored frontier, or a cheap curiosity heuristic? Affects starvation risk.
 - **Starvation tuning**: an unlucky explorer must not just die — sight radius,
   starting memories, and explore aggressiveness need balancing.
-- **Memory representation**: flat list per creature? What's the merge cost when
-  two large lists meet, and does the neighbourhood grid keep that to nearby
-  pairs only?
+- **Memory representation** *(2a: settled)*: per-creature `Set<number>` of tile
+  indices, one for water and one for food (O(1) dedup/removal). The merge cost
+  when two creatures meet (Layer 2b) is bounded to nearby pairs by the
+  neighbourhood grid.
 - **Reveal cadence**: every tick vs every N ticks; how sight interacts with the
   spatial grid (reveal resources vs. reveal other creatures).
 - **Confirm the terrain-memory-per-team call** (vs. Pierre's original
@@ -139,6 +142,11 @@ sometimes make futile trips; you can watch one individual's knowledge.*
   point the same way.
 - **Determinism**: field-of-view reveal, grid neighbourhood iteration, and memory
   merges must run in a fixed (ascending-id) order to keep the state-hash test in
-  `test/determinism.test.ts` green.
+  `test/determinism.test.ts` green. (`Set` iteration is insertion order, so
+  memory-driven decisions stay deterministic.)
+- **Deferred perf (backlog)**: `nearestTile` is an O(m) scan of a creature's
+  remembered set on each (re)plan — fine now (search runs on selection, not every
+  tick, and the goal is cached on the brain). Revisit only if long-run memory
+  growth makes it hot, per the never-forget stance.
 - **Seam**: the `Satisfier` switch in `movement.ts` is where remembered-target
   navigation plugs in; `decision.ts` already chooses the active need.

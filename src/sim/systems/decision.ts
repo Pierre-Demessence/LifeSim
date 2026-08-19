@@ -18,7 +18,7 @@ import { Satisfier, SPECIES } from '../species';
  */
 export const decisionSystem: SchedulableSystem<SimContext> = {
   name: 'decision',
-  runAfter: ['needsDecay'],
+  runAfter: ['sight'],
   run(ctx) {
     const brains = ctx.world.getStore(BrainDef);
     const needs = ctx.world.getStore(NeedsDef);
@@ -47,6 +47,8 @@ export const decisionSystem: SchedulableSystem<SimContext> = {
       }
 
       if (chosen >= 0) {
+        if (b.activeNeed !== chosen)
+          b.goalTile = -1; // switched need — discard the old target
         b.activeNeed = chosen;
         b.action = species.needs[chosen].satisfier === Satisfier.RestInPlace
           ? Action.Recover

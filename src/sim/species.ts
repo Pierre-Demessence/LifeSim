@@ -8,6 +8,8 @@ import {
   HUNGER_DECAY,
   HUNGER_SEEK,
   REST_RATE,
+  SIGHT_RADIUS,
+  SIGHT_SCAN_TICKS,
   THIRST_DECAY,
   THIRST_SEEK,
   WANDER_RADIUS,
@@ -48,6 +50,10 @@ export interface Species {
   readonly speed: number;
   readonly wanderRadius: number;
   readonly deathGraceTicks: number;
+  /** Tiles this species can see around itself (field of view). */
+  readonly sightRadius: number;
+  /** Rescan surroundings every N ticks. */
+  readonly sightEvery: number;
   /** Render tint. */
   readonly color: string;
   /** One entry per NeedType slot (length NEED_COUNT). */
@@ -73,6 +79,8 @@ const HUMAN: Species = {
   speed: AGENT_SPEED,
   wanderRadius: WANDER_RADIUS,
   deathGraceTicks: DEATH_GRACE_TICKS,
+  sightRadius: SIGHT_RADIUS,
+  sightEvery: SIGHT_SCAN_TICKS,
   color: '#dcd0b0',
   needs: needs([
     { decay: THIRST_DECAY, seekAt: THIRST_SEEK, recover: DRINK_RATE, lethal: true, satisfier: Satisfier.DrinkAtWater },
@@ -87,6 +95,8 @@ const DEER: Species = {
   speed: 0.6,
   wanderRadius: 18,
   deathGraceTicks: DEATH_GRACE_TICKS,
+  sightRadius: SIGHT_RADIUS + 1,
+  sightEvery: SIGHT_SCAN_TICKS,
   color: '#b0703c',
   needs: needs([
     { decay: 0.1, seekAt: 45, recover: 4, lethal: true, satisfier: Satisfier.DrinkAtWater },

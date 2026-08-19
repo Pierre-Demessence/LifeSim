@@ -79,12 +79,3 @@ function bfsFlow(map: WorldMap, isSource: (x: number, y: number, i: number) => b
 export function computeWaterFlow(map: WorldMap): FlowField {
   return bfsFlow(map, (x, y) => adjacentToWater(map, x, y));
 }
-
-/**
- * Flow-field toward the nearest tile currently holding food. Rebuilt
- * periodically as bushes deplete and regrow (see the sim loop). Sources are
- * walkable tiles with `amount[i] > 0` — agents stand on the food to eat it.
- */
-export function computeFoodFlow(map: WorldMap, amount: Uint16Array): FlowField {
-  return bfsFlow(map, (_x, _y, i) => amount[i] > 0);
-}

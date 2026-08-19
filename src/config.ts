@@ -75,6 +75,14 @@ export const ARRIVE_EPS = 0.5;
  */
 export const SPATIAL_CELL_SIZE = 8;
 
+// --- Field of view / knowledge ---------------------------------------------
+// Creatures are not omniscient: they navigate by resources they have seen and
+// remembered. Eyes reveal tiles within a radius on a fixed cadence.
+/** Tiles a creature can see around itself (per-species; this is the default). */
+export const SIGHT_RADIUS = 6;
+/** Rescan the surroundings every N ticks (per-species; this is the default). */
+export const SIGHT_SCAN_TICKS = 5;
+
 // --- Death -----------------------------------------------------------------
 /** A lethal need stuck at 0 for this many consecutive ticks kills the agent. */
 export const DEATH_GRACE_TICKS = 120;
@@ -92,5 +100,3 @@ export const BUSH_CAPACITY = 60;
 export const FOOD_REGROW_TICKS = 600;
 /** Fraction of grass tiles that start as bushes. */
 export const BUSH_FRACTION = 0.02;
-/** Rebuild the food flow-field every N ticks (food is dynamic). */
-export const FOOD_FLOW_REBUILD_TICKS = 15;

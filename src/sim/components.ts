@@ -45,6 +45,8 @@ export interface Brain {
   activeNeed: number;
   targetX: number;
   targetY: number;
+  /** Remembered tile the creature is steering toward while seeking, or -1. */
+  goalTile: number;
   /** Consecutive ticks with a lethal need at 0 (drives death). */
   sinceEmptyTicks: number;
 }
@@ -53,6 +55,25 @@ export const BrainDef: ComponentDef<Brain> = {
   name: 'brain',
   serialize: v => v,
   deserialize: raw => raw as Brain,
+};
+
+/**
+ * What a creature has personally discovered and remembers. Tiles are stored as
+ * indices (row-major). Water spots are static so they never go stale; food
+ * tiles are a snapshot — a remembered bush may be gone when the creature
+ * arrives, which is discovered (and forgotten) on contact.
+ */
+export interface Memory {
+  /** Known drinking spots (passable tiles adjacent to water). */
+  water: Set<number>;
+  /** Known food tiles (held bushes as last seen). */
+  food: Set<number>;
+}
+
+export const MemoryDef: ComponentDef<Memory> = {
+  name: 'memory',
+  serialize: v => v,
+  deserialize: raw => raw as Memory,
 };
 
 /** Which species (index into the SPECIES registry) a creature is. */
