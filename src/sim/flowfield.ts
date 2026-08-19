@@ -1,6 +1,5 @@
 import type { WorldMap } from './map';
 
-import { MAP_H, MAP_W } from '../config';
 import { adjacentToWater, isPassable, tileIndex } from './map';
 
 /** 4-neighbour step vectors, indexed by direction: 0=N, 1=E, 2=S, 3=W. */
@@ -31,16 +30,17 @@ export interface FlowField {
  * pathfinding.
  */
 function bfsFlow(map: WorldMap, isSource: (x: number, y: number, i: number) => boolean): FlowField {
-  const n = MAP_W * MAP_H;
+  const w = map.w;
+  const n = w * map.h;
   const dist = new Int32Array(n).fill(-1);
   const dir = new Int8Array(n).fill(-1);
   const queue = new Int32Array(n);
   let head = 0;
   let tail = 0;
 
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      const i = tileIndex(x, y);
+  for (let y = 0; y < map.h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = tileIndex(x, y, w);
       if (isPassable(map, x, y) && isSource(x, y, i)) {
         dist[i] = 0;
         queue[tail++] = i;
@@ -50,15 +50,15 @@ function bfsFlow(map: WorldMap, isSource: (x: number, y: number, i: number) => b
 
   while (head < tail) {
     const i = queue[head++];
-    const cx = i % MAP_W;
-    const cy = (i / MAP_W) | 0;
+    const cx = i % w;
+    const cy = (i / w) | 0;
     const d = dist[i];
     for (let k = 0; k < 4; k++) {
       const nx = cx + DIR_VECTORS[k][0];
       const ny = cy + DIR_VECTORS[k][1];
       if (!isPassable(map, nx, ny))
         continue;
-      const ni = tileIndex(nx, ny);
+      const ni = tileIndex(nx, ny, w);
       if (dist[ni] !== -1)
         continue;
       dist[ni] = d + 1;

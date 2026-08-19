@@ -43,7 +43,7 @@ export const movementSystem: SchedulableSystem<SimContext> = {
         }
 
         const field = satisfier === Satisfier.ForageBush ? foodFlow : flow;
-        const ti = tileIndex(Math.floor(p.x), Math.floor(p.y));
+        const ti = tileIndex(Math.floor(p.x), Math.floor(p.y), terrain.w);
         const d = field.dist[ti];
         if (d === 0) {
           b.action = Action.Recover;

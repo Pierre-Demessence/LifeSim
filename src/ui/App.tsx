@@ -1,25 +1,29 @@
 import type { Metrics } from '../metrics/collector';
+import type { SetupConfig } from '../sim/setup';
 import type { Simulation } from '../sim/simulation';
 
 import { Window, WindowLayer } from '../winkit';
 import { ActivityChart, DeathsChart, PopulationChart } from './Charts';
 import { EventTicker } from './EventTicker';
 import { InspectPanel } from './InspectPanel';
-import { panels, setPanel, uiInspect } from './store';
+import { Setup } from './Setup';
+import { panels, setPanel, setupConfig, setupOpen, uiInspect } from './store';
 import { Toolbar } from './Toolbar';
 
 interface AppProps {
   sim: Simulation;
   metrics: Metrics;
   onSetSpeed: (s: number) => void;
+  onStart: (config: SetupConfig) => void;
+  onNewSimulation: () => void;
 }
 
-export function App({ sim, metrics, onSetSpeed }: AppProps) {
+export function App({ sim, metrics, onSetSpeed, onStart, onNewSimulation }: AppProps) {
   const open = panels.value;
   const inspect = uiInspect.value;
   return (
     <>
-      <Toolbar onSetSpeed={onSetSpeed} />
+      <Toolbar onSetSpeed={onSetSpeed} onNewSimulation={onNewSimulation} />
       <div class="ls-hint">Drag to pan · Scroll to zoom · Click a creature to inspect</div>
       <WindowLayer>
         <Window
@@ -73,6 +77,7 @@ export function App({ sim, metrics, onSetSpeed }: AppProps) {
           <InspectPanel />
         </Window>
       </WindowLayer>
+      {setupOpen.value && <Setup initial={setupConfig.value} onStart={onStart} />}
     </>
   );
 }

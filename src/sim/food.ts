@@ -2,7 +2,7 @@ import type { WorldMap } from './map';
 
 import { makeSeededRng } from '@pierre/ecs/modules/rng';
 
-import { BUSH_CAPACITY, BUSH_FRACTION, MAP_H, MAP_W } from '../config';
+import { BUSH_CAPACITY, BUSH_FRACTION } from '../config';
 import { FORAGEABLE } from './map';
 
 export interface FoodLayer {
@@ -28,7 +28,7 @@ export function createFoodLayer(
   seed: number,
   bushFraction: number = BUSH_FRACTION,
 ): FoodLayer {
-  const n = MAP_W * MAP_H;
+  const n = terrain.biome.length;
   const amount = new Uint16Array(n);
   const regrowAt = new Int32Array(n).fill(-1);
   const rng = makeSeededRng((seed + 2) | 0);

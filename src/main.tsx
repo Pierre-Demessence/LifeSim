@@ -1,6 +1,6 @@
 import { render } from 'preact';
 
-import { BUSH_FRACTION, INITIAL_DEER, INITIAL_HUMANS, MAX_TICKS_PER_FRAME, SEED, SIM_DT_MS } from './config';
+import { MAX_TICKS_PER_FRAME, SIM_DT_MS } from './config';
 import { createMetrics, SAMPLE_TICKS } from './metrics/collector';
 import { clampCamera, fitCamera, screenToWorld } from './render/camera';
 import { renderScene } from './render/render';
@@ -8,9 +8,11 @@ import { buildTerrainCanvas } from './render/terrain-cache';
 import { BrainDef, NeedsDef, NeedType, PositionDef, SpeciesIdDef } from './sim/components';
 import { EventType } from './sim/events';
 import { createSimulation } from './sim/simulation';
+import { DEFAULT_SETUP, type SetupConfig } from './sim/setup';
 import { SPECIES } from './sim/species';
 import { App } from './ui/App';
-import { pushEvent, setPanel, uiFps, uiInspect, uiPopulation, uiSampleVersion, uiSpeed, uiTick } from './ui/store';
+import { loadActiveConfig, saveActiveConfig } from './ui/persistence';
+import { clearEvents, pushEvent, setPanel, setupConfig, setupOpen, uiFps, uiInspect, uiPopulation, uiSampleVersion, uiSpeed, uiTick } from './ui/store';
 import './ui/styles.css';
 
 const MIN_ZOOM = 0.5;
@@ -35,18 +37,7 @@ export function start(container: HTMLElement): () => void {
   };
   sizeToContainer();
 
-  const sim = createSimulation(SEED, INITIAL_HUMANS, BUSH_FRACTION, INITIAL_DEER);
-  const terrainCanvas = buildTerrainCanvas(sim.terrain);
-  const metrics = createMetrics();
-
-  const positions = sim.world.getStore(PositionDef);
-  const needs = sim.world.getStore(NeedsDef);
-  const brains = sim.world.getStore(BrainDef);
-  const speciesIds = sim.world.getStore(SpeciesIdDef);
-
   const cam = { x: 0, y: 0, zoom: 1 };
-  fitCamera(cam, canvas.width, canvas.height, sim.terrain.w, sim.terrain.h);
-
   let speed = 1;
   let selectedId: number | null = null;
 
@@ -54,10 +45,72 @@ export function start(container: HTMLElement): () => void {
     speed = s;
     uiSpeed.value = s;
   };
+
   const uiRoot = document.createElement('div');
   container.append(uiRoot);
-  render(<App sim={sim} metrics={metrics} onSetSpeed={setSpeed} />, uiRoot);
-  uiSpeed.value = speed;
+
+  // The active world (sim + its derived render/metrics state) lives in one
+  // holder so `buildSession` can rebuild it from a new SetupConfig (a fresh map,
+  // a new simulation) without recreating the canvas or re-binding listeners.
+  function makeSession(config: SetupConfig) {
+    const sim = createSimulation(config);
+    return {
+      sim,
+      terrainCanvas: buildTerrainCanvas(sim.terrain),
+      metrics: createMetrics(),
+      positions: sim.world.getStore(PositionDef),
+      needs: sim.world.getStore(NeedsDef),
+      brains: sim.world.getStore(BrainDef),
+      speciesIds: sim.world.getStore(SpeciesIdDef),
+    };
+  }
+
+  let session: ReturnType<typeof makeSession>;
+  let activeConfig: SetupConfig = DEFAULT_SETUP;
+
+  // Start (or restart) the running world from a config, then hide setup.
+  const onStart = (config: SetupConfig): void => {
+    activeConfig = config;
+    saveActiveConfig(config);
+    setupOpen.value = false;
+    buildSession(config);
+  };
+
+  // Return to the setup screen, pre-filled with the running world's config.
+  const onNewSimulation = (): void => {
+    setupConfig.value = activeConfig;
+    setupOpen.value = true;
+  };
+
+  function buildSession(config: SetupConfig): void {
+    session = makeSession(config);
+    selectedId = null;
+    fitCamera(cam, canvas.width, canvas.height, session.sim.terrain.w, session.sim.terrain.h);
+    uiTick.value = 0;
+    uiPopulation.value = session.sim.population();
+    uiInspect.value = null;
+    clearEvents();
+    render(
+      <App
+        sim={session.sim}
+        metrics={session.metrics}
+        onSetSpeed={setSpeed}
+        onStart={onStart}
+        onNewSimulation={onNewSimulation}
+      />,
+      uiRoot,
+    );
+    uiSpeed.value = speed;
+  }
+
+  // On load: resume the last-started world if one was saved, otherwise open the
+  // setup screen over a default session so the canvas/UI always have a sim.
+  const saved = loadActiveConfig();
+  setupConfig.value = saved ?? DEFAULT_SETUP;
+  if (saved)
+    onStart(saved);
+  else
+    buildSession(DEFAULT_SETUP);
 
   // --- Input: pan / zoom / select ------------------------------------------
   let dragging = false;
@@ -85,7 +138,7 @@ export function start(container: HTMLElement): () => void {
     dragTravel += Math.abs(dxs) + Math.abs(dys);
     cam.x -= dxs / cam.zoom;
     cam.y -= dys / cam.zoom;
-    clampCamera(cam, canvas.width, canvas.height, sim.terrain.w, sim.terrain.h);
+    clampCamera(cam, canvas.width, canvas.height, session.sim.terrain.w, session.sim.terrain.h);
   };
 
   const onPointerUp = (e: PointerEvent): void => {
@@ -107,12 +160,12 @@ export function start(container: HTMLElement): () => void {
     cam.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, cam.zoom * factor));
     cam.x = before.x - lx / cam.zoom;
     cam.y = before.y - ly / cam.zoom;
-    clampCamera(cam, canvas.width, canvas.height, sim.terrain.w, sim.terrain.h);
+    clampCamera(cam, canvas.width, canvas.height, session.sim.terrain.w, session.sim.terrain.h);
   };
 
   const onResize = (): void => {
     sizeToContainer();
-    clampCamera(cam, canvas.width, canvas.height, sim.terrain.w, sim.terrain.h);
+    clampCamera(cam, canvas.width, canvas.height, session.sim.terrain.w, session.sim.terrain.h);
   };
 
   function selectAt(clientX: number, clientY: number): void {
@@ -120,7 +173,7 @@ export function start(container: HTMLElement): () => void {
     const w = screenToWorld(cam, clientX - rect.left, clientY - rect.top);
     let best: number | null = null;
     let bestD = SELECT_RADIUS_TILES * SELECT_RADIUS_TILES;
-    for (const [id, p] of positions) {
+    for (const [id, p] of session.positions) {
       const dx = p.x - w.x;
       const dy = p.y - w.y;
       const d = dx * dx + dy * dy;
@@ -154,28 +207,28 @@ export function start(container: HTMLElement): () => void {
     last = now;
     emaDt += (dt - emaDt) * 0.1;
 
-    if (speed > 0) {
+    if (speed > 0 && !setupOpen.value) {
       acc += dt * speed;
       let ticks = 0;
       while (acc >= SIM_DT_MS && ticks < MAX_TICKS_PER_FRAME) {
-        sim.step();
+        session.sim.step();
         collectTick();
         acc -= SIM_DT_MS;
         ticks += 1;
       }
     }
     else {
-      // Paused: freeze the sim. Drop accumulated time so resuming does not
-      // fast-forward to "catch up" on the paused wall-clock.
+      // Paused (or in setup): freeze the sim. Drop accumulated time so resuming
+      // does not fast-forward to "catch up" on the paused wall-clock.
       acc = 0;
     }
 
-    renderScene(ctx2d, canvas, sim, cam, terrainCanvas, selectedId);
+    renderScene(ctx2d, canvas, session.sim, cam, session.terrainCanvas, selectedId);
 
     if (now - lastUi >= UI_UPDATE_MS) {
       lastUi = now;
-      uiTick.value = sim.tick;
-      uiPopulation.value = sim.population();
+      uiTick.value = session.sim.tick;
+      uiPopulation.value = session.sim.population();
       uiFps.value = 1000 / emaDt;
       refreshInspect();
     }
@@ -183,6 +236,7 @@ export function start(container: HTMLElement): () => void {
 
   // Drain the tick's events into metrics + the ticker, and sample on cadence.
   function collectTick(): void {
+    const { sim, metrics } = session;
     metrics.ingestEvents(sim.events);
     for (const e of sim.events) {
       if (e.type === EventType.Died) {
@@ -202,9 +256,9 @@ export function start(container: HTMLElement): () => void {
       uiInspect.value = null;
       return;
     }
-    const p = positions.get(selectedId);
-    const n = needs.get(selectedId);
-    const b = brains.get(selectedId);
+    const p = session.positions.get(selectedId);
+    const n = session.needs.get(selectedId);
+    const b = session.brains.get(selectedId);
     if (!p || !n || !b) {
       selectedId = null;
       uiInspect.value = null;
@@ -212,7 +266,7 @@ export function start(container: HTMLElement): () => void {
     }
     uiInspect.value = {
       id: selectedId,
-      species: SPECIES[speciesIds.get(selectedId)!].name,
+      species: SPECIES[session.speciesIds.get(selectedId)!].name,
       action: b.action,
       thirst: n[NeedType.Thirst],
       hunger: n[NeedType.Hunger],

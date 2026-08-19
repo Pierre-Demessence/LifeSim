@@ -1,7 +1,6 @@
 import type { Simulation } from '../sim/simulation';
 import type { Camera } from './camera';
 
-import { MAP_H, MAP_W } from '../config';
 import { BrainDef, PositionDef, SpeciesIdDef } from '../sim/components';
 import { tileIndex } from '../sim/map';
 import { SPECIES } from '../sim/species';
@@ -25,15 +24,16 @@ export function renderScene(
 
   // Food overlay: mark visible tiles that currently hold food.
   const amount = sim.food.amount;
+  const mapW = sim.terrain.w;
   const tx0 = Math.max(0, Math.floor(cam.x));
   const ty0 = Math.max(0, Math.floor(cam.y));
-  const tx1 = Math.min(MAP_W - 1, Math.ceil(cam.x + width / cam.zoom));
-  const ty1 = Math.min(MAP_H - 1, Math.ceil(cam.y + height / cam.zoom));
+  const tx1 = Math.min(sim.terrain.w - 1, Math.ceil(cam.x + width / cam.zoom));
+  const ty1 = Math.min(sim.terrain.h - 1, Math.ceil(cam.y + height / cam.zoom));
   const foodSize = Math.max(1, cam.zoom * 0.5);
   ctx2d.fillStyle = '#79c94a';
   for (let ty = ty0; ty <= ty1; ty++) {
     for (let tx = tx0; tx <= tx1; tx++) {
-      if (amount[tileIndex(tx, ty)] > 0) {
+      if (amount[tileIndex(tx, ty, mapW)] > 0) {
         const fx = (tx + 0.5 - cam.x) * cam.zoom;
         const fy = (ty + 0.5 - cam.y) * cam.zoom;
         ctx2d.fillRect(fx - foodSize / 2, fy - foodSize / 2, foodSize, foodSize);

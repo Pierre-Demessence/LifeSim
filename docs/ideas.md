@@ -68,7 +68,7 @@ simulating if it changes something the viewer can see.
 ## Tooling & dev
 
 - [x] **Movable window UI (winkit)** — reusable Preact window lib (drag / resize / minimize / close / persisted layout) that hosts the panels; app-agnostic, extraction-ready.
-- [ ] **Runtime map tuning** — a panel of sliders over the world-generation knobs (biome scale, sea level, rivers, counts…) with live regenerate and save/load presets, to dial in good maps fast.
+- [x] **Runtime map tuning** — delivered as the **setup screen**: a pre-game panel of sliders over the world-generation knobs (seed, biome scale, sea level, mountain level, beach band, rivers, latitude temperature, island falloff, map size) and starting populations, with a **live map preview**, named presets, and localStorage persistence (the chosen config is saved and the map rebuilt on reload — the recipe, not the map). A **New simulation** button returns to it.
 
 ## Coordination techniques (implementation)
 

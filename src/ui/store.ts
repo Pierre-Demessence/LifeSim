@@ -1,5 +1,7 @@
 import { signal } from '@preact/signals';
 
+import { DEFAULT_SETUP, type SetupConfig } from '../sim/setup';
+
 export interface InspectInfo {
   id: number;
   species: string;
@@ -26,6 +28,11 @@ export const uiInspect = signal<InspectInfo | null>(null);
 export const uiSampleVersion = signal(0);
 /** Most recent notable events, newest first (capped). */
 export const uiEvents = signal<TickerEntry[]>([]);
+
+/** True while the setup screen is shown (the sim is paused behind it). */
+export const setupOpen = signal(true);
+/** The config the setup screen edits (seeded from the last-started world). */
+export const setupConfig = signal<SetupConfig>(DEFAULT_SETUP);
 
 export type PanelId = 'population' | 'activity' | 'deaths' | 'events' | 'inspect';
 
@@ -54,4 +61,9 @@ export function pushEvent(key: number, text: string): void {
   if (next.length > MAX_TICKER)
     next.length = MAX_TICKER;
   uiEvents.value = next;
+}
+
+/** Clear the ticker (e.g. when a new simulation starts). */
+export function clearEvents(): void {
+  uiEvents.value = [];
 }

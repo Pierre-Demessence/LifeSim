@@ -5,17 +5,18 @@
 ```
 src/
   config.ts            All tunable constants (map size, tick rate, needs, speeds).
-  main.tsx             Browser entry: canvas, fixed-timestep loop, input, mounts the Preact UI.
+  main.tsx             Browser entry: canvas, fixed-timestep loop, input, mounts the Preact UI; session holder rebuildable from a SetupConfig (New simulation).
   sim/                 Pure simulation — NO DOM. Unit-testable in isolation.
     components.ts      Component defs (Position re-export, Needs slots, Brain, SpeciesId) + Action/NeedType + CreatureTag.
     context.ts         SimContext handed to every system each tick.
     species.ts         Species registry (data-driven: needs config, satisfiers, speed) — Human + Deer.
     events.ts          Domain events (died/ate/drank/born) raised deterministically each tick.
     noise.ts           Deterministic value noise + fBm (chunk-ready, pure).
-    map.ts             Biomes + elevation/temperature/moisture fields, world generation, tile helpers.
+    map.ts             Biomes + elevation/temperature/moisture fields, world generation from GenParams, dimension-parametrized tile helpers.
+    setup.ts           SetupConfig / GenParams + DEFAULT_SETUP: the runtime-tunable map + starting-population knobs (mirrors config.ts defaults).
     flowfield.ts       Multi-source BFS flow-fields (static water, rebuilt food).
     food.ts            Dynamic food layer (bush amounts + regrow timers).
-    simulation.ts      createSimulation(): world + systems + spawn; step()/population()/stateHash()/events.
+    simulation.ts      createSimulation(config: SetupConfig): world + systems + spawn; step()/population()/stateHash()/events.
     hash.ts            32-bit world-state hash for determinism checks.
     systems/           One file per system (needs, decision, movement, recover, food, death); index.ts orders SYSTEMS.
   render/              Canvas 2D drawing — DOM.
@@ -27,10 +28,12 @@ src/
   winkit/              Standalone Preact window lib (drag/resize/minimize/close/persist) — no LifeSim coupling.
     WindowLayer.tsx    Click-through container + z-order. Window.tsx: a floating panel. index.ts: barrel. README.md.
   ui/                  Preact UI chrome (toolbar, windows, charts) — DOM only; never renders the world.
-    App.tsx            Root: Toolbar + WindowLayer with a Window per panel.
-    store.ts           @preact/signals live state (tick/pop/fps/speed/inspect/events) + panels open-state.
-    Toolbar.tsx        Fixed bar: speed + stats + one toggle per window.
+    App.tsx            Root: Toolbar + WindowLayer with a Window per panel; shows the Setup overlay before/between runs.
+    store.ts           @preact/signals live state (tick/pop/fps/speed/inspect/events) + panels open-state + setup (open + edited config).
+    Toolbar.tsx        Fixed bar: speed + stats + one toggle per window + New simulation.
     Charts.tsx         Population/Activity/Deaths Chart.js components (window bodies).
+    Setup.tsx          Pre-game setup overlay: live map preview + generation/population sliders + presets + Start.
+    persistence.ts     localStorage of the active setup config + named presets (versioned).
     InspectPanel.tsx   Selected-creature needs. EventTicker.tsx: recent events. styles.css: app styles.
 test/
   determinism.test.ts  Determinism (incl. food), seed divergence, survival, food loop + starvation.

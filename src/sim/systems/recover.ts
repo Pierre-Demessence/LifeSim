@@ -33,7 +33,7 @@ export const recoverSystem: SchedulableSystem<SimContext> = {
 
       switch (cfg.satisfier) {
         case Satisfier.ForageBush: {
-          const ti = tileIndex(Math.floor(p.x), Math.floor(p.y));
+          const ti = tileIndex(Math.floor(p.x), Math.floor(p.y), ctx.terrain.w);
           if (amount[ti] <= 0) {
             b.action = Action.Idle;
             break;

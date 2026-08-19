@@ -16,7 +16,7 @@ const PANEL_TOGGLES: readonly { id: PanelId; label: string }[] = [
   { id: 'events', label: 'Events' },
 ];
 
-export function Toolbar({ onSetSpeed }: { onSetSpeed: (s: number) => void }) {
+export function Toolbar({ onSetSpeed, onNewSimulation }: { onSetSpeed: (s: number) => void; onNewSimulation: () => void }) {
   const open = panels.value;
   return (
     <div class="ls-bar">
@@ -47,6 +47,10 @@ export function Toolbar({ onSetSpeed }: { onSetSpeed: (s: number) => void }) {
             {p.label}
           </button>
         ))}
+      </div>
+      <div class="ls-sep" />
+      <div class="ls-controls">
+        <button type="button" class="ls-btn" onClick={onNewSimulation}>New simulation</button>
       </div>
     </div>
   );

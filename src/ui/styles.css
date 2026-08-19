@@ -121,3 +121,142 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* --- Setup screen (pre-game map + population tuning) --------------------- */
+.ls-setup-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 13, 17, 0.92);
+  font: 13px system-ui, sans-serif;
+  color: #e6e8ea;
+}
+
+.ls-setup-panel {
+  background: #12171d;
+  border: 1px solid #2a3138;
+  border-radius: 12px;
+  padding: 20px 24px;
+  max-width: 860px;
+  width: min(92vw, 860px);
+  max-height: 92vh;
+  overflow: auto;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+
+.ls-setup-title {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.ls-setup-cols {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.ls-setup-preview {
+  flex: 0 0 auto;
+}
+
+.ls-setup-preview canvas {
+  display: block;
+  width: 360px;
+  height: auto;
+  image-rendering: pixelated;
+  background: #0a0d11;
+  border: 1px solid #2a3138;
+  border-radius: 6px;
+}
+
+.ls-setup-controls {
+  flex: 1 1 320px;
+  min-width: 300px;
+}
+
+.ls-setup-group {
+  margin-bottom: 16px;
+}
+
+.ls-setup-group h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.6;
+}
+
+.ls-setup-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.ls-setup-field > span {
+  flex: 0 0 108px;
+  opacity: 0.85;
+}
+
+.ls-setup-field input[type='range'] {
+  flex: 1;
+  min-width: 80px;
+  accent-color: #3b6ea5;
+}
+
+.ls-setup-field input[type='number'],
+.ls-setup-field input[type='text'] {
+  flex: 1;
+  min-width: 80px;
+  font: 12px system-ui, sans-serif;
+  color: #e6e8ea;
+  background: #0a0d11;
+  border: 1px solid #39424c;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+.ls-setup-field > b {
+  flex: 0 0 42px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
+
+.ls-setup-preset {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.ls-setup-preset > span {
+  flex: 1;
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ls-setup-actions {
+  margin-top: 12px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ls-setup-start {
+  font-size: 14px;
+  padding: 8px 20px;
+  background: #3b6ea5;
+  border-color: #4d86c6;
+}
+
+.ls-setup-start:hover {
+  background: #4577b0;
+}

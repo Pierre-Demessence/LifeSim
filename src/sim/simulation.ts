@@ -3,16 +3,18 @@ import type { SimEvent } from './events';
 import type { FlowField } from './flowfield';
 import type { FoodLayer } from './food';
 import type { WorldMap } from './map';
+import type { SetupConfig } from './setup';
 
 import { EcsWorld, Scheduler } from '@pierre/ecs';
 import { makeSeededRng } from '@pierre/ecs/modules/rng';
 
-import { BUSH_FRACTION, FOOD_FLOW_REBUILD_TICKS, INITIAL_HUMANS, MAP_H, MAP_W, NEEDS_MAX, SEED } from '../config';
+import { FOOD_FLOW_REBUILD_TICKS, NEEDS_MAX } from '../config';
 import { Action, BrainDef, CreatureTag, NEED_COUNT, NeedsDef, PositionDef, SpeciesIdDef } from './components';
 import { computeFoodFlow, computeWaterFlow } from './flowfield';
 import { createFoodLayer } from './food';
 import { computeStateHash } from './hash';
-import { generateWorld, isPassable, randomPassableTile, tileIndex } from './map';
+import { generateWorld, isPassable, tileIndex } from './map';
+import { DEFAULT_SETUP } from './setup';
 import { SpeciesId } from './species';
 import { SYSTEMS } from './systems';
 
@@ -35,14 +37,9 @@ export interface Simulation {
 
 /**
  * Build a fully-wired, renderer-agnostic simulation. Pure sim (no DOM), so it
- * can be stepped headlessly in tests. Same `seed` → identical run.
+ * can be stepped headlessly in tests. Same `config` → identical run.
  */
-export function createSimulation(
-  seed: number = SEED,
-  humanCount: number = INITIAL_HUMANS,
-  bushFraction: number = BUSH_FRACTION,
-  deerCount: number = 0,
-): Simulation {
+export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulation {
   const world = new EcsWorld();
   world.registerComponent(PositionDef);
   world.registerComponent(NeedsDef);
@@ -50,9 +47,10 @@ export function createSimulation(
   world.registerComponent(SpeciesIdDef);
   world.registerTag(CreatureTag);
 
-  const terrain = generateWorld(seed);
+  const seed = config.seed;
+  const terrain = generateWorld(config);
   const flow = computeWaterFlow(terrain);
-  const food = createFoodLayer(terrain, seed, bushFraction);
+  const food = createFoodLayer(terrain, seed, config.bushFraction);
   // Separate stream from terrain generation so the two stay decorrelated.
   const rng = makeSeededRng((seed + 1) | 0);
 
@@ -62,10 +60,18 @@ export function createSimulation(
   const speciesIds = world.getStore(SpeciesIdDef);
   const creatures = world.getTag(CreatureTag);
 
+  // Precompute spawnable tiles once — passable AND able to reach water — so
+  // each spawn is O(1) instead of a full-map scan, and a degenerate map (no
+  // reachable land) spawns nobody instead of scanning the whole map per
+  // creature. Falls back to any passable tile on a waterless map.
+  const spawnPool = collectSpawnTiles(terrain, flow);
+
   const spawn = (speciesId: number): void => {
-    const tile = randomReachableTile(terrain, flow, rng);
-    const px = tile.x + 0.5;
-    const py = tile.y + 0.5;
+    if (spawnPool.length === 0)
+      return;
+    const i = spawnPool[Math.floor(rng() * spawnPool.length)];
+    const px = (i % terrain.w) + 0.5;
+    const py = ((i / terrain.w) | 0) + 0.5;
     const id = world.createEntity();
     positions.set(id, { x: px, y: py });
     const n = new Float32Array(NEED_COUNT);
@@ -77,9 +83,9 @@ export function createSimulation(
     creatures.add(id);
   };
 
-  for (let i = 0; i < humanCount; i++)
+  for (let i = 0; i < config.humanCount; i++)
     spawn(SpeciesId.Human);
-  for (let i = 0; i < deerCount; i++)
+  for (let i = 0; i < config.deerCount; i++)
     spawn(SpeciesId.Deer);
 
   const scheduler = new Scheduler<SimContext>();
@@ -127,27 +133,23 @@ export function createSimulation(
 }
 
 /**
- * Pick a passable tile that can actually reach water (finite water-flow
- * distance), so creatures never spawn in a mountain-ringed pocket with no
- * drinking route. Falls back to any passable tile only on a degenerate
- * (waterless) map.
+ * All tiles a creature may spawn on: passable land that can reach water (finite
+ * water-flow distance), so creatures never spawn in a mountain-ringed pocket
+ * with no drinking route. Falls back to any passable tile on a degenerate
+ * (waterless) map, and returns empty when there is no land at all.
  */
-function randomReachableTile(
-  map: WorldMap,
-  flow: FlowField,
-  rng: () => number,
-): { x: number; y: number } {
-  for (let attempt = 0; attempt < 200; attempt++) {
-    const x = Math.floor(rng() * MAP_W);
-    const y = Math.floor(rng() * MAP_H);
-    if (isPassable(map, x, y) && flow.dist[tileIndex(x, y)] >= 0)
-      return { x, y };
-  }
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      if (isPassable(map, x, y) && flow.dist[tileIndex(x, y)] >= 0)
-        return { x, y };
+function collectSpawnTiles(map: WorldMap, flow: FlowField): number[] {
+  const reachable: number[] = [];
+  const passable: number[] = [];
+  for (let y = 0; y < map.h; y++) {
+    for (let x = 0; x < map.w; x++) {
+      if (!isPassable(map, x, y))
+        continue;
+      const i = tileIndex(x, y, map.w);
+      passable.push(i);
+      if (flow.dist[i] >= 0)
+        reachable.push(i);
     }
   }
-  return randomPassableTile(map, rng);
+  return reachable.length > 0 ? reachable : passable;
 }

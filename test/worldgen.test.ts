@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { MAP_H, MAP_W } from '../src/config';
 import { computeWaterFlow } from '../src/sim/flowfield';
 import { Biome, generateWorld, isPassable, tileIndex } from '../src/sim/map';
 import { fbm2D, valueNoise2D } from '../src/sim/noise';
+import { DEFAULT_SETUP } from '../src/sim/setup';
+
+/** Generate with the default knobs but a chosen seed. */
+function gen(seed: number) {
+  return generateWorld({ ...DEFAULT_SETUP, seed });
+}
 
 describe('noise', () => {
   it('value noise is deterministic and in [0, 1)', () => {
@@ -26,8 +31,8 @@ describe('noise', () => {
 
 describe('world generation', () => {
   it('same seed → identical world', () => {
-    const a = generateWorld(1234);
-    const b = generateWorld(1234);
+    const a = gen(1234);
+    const b = gen(1234);
     expect(a.biome).toEqual(b.biome);
     expect(a.elevation).toEqual(b.elevation);
     expect(a.temperature).toEqual(b.temperature);
@@ -35,13 +40,13 @@ describe('world generation', () => {
   });
 
   it('different seeds diverge', () => {
-    const a = generateWorld(1);
-    const b = generateWorld(2);
+    const a = gen(1);
+    const b = gen(2);
     expect(a.biome).not.toEqual(b.biome);
   });
 
   it('produces several distinct biomes and some water and land', () => {
-    const { biome } = generateWorld(1337);
+    const { biome } = gen(1337);
     const kinds = new Set(biome);
     expect(kinds.size).toBeGreaterThanOrEqual(3);
 
@@ -58,20 +63,20 @@ describe('world generation', () => {
   });
 
   it('has enough passable land to place agents', () => {
-    const map = generateWorld(1337);
+    const map = gen(1337);
     let passable = 0;
-    for (let y = 0; y < MAP_H; y++) {
-      for (let x = 0; x < MAP_W; x++) {
+    for (let y = 0; y < map.h; y++) {
+      for (let x = 0; x < map.w; x++) {
         if (isPassable(map, x, y))
           passable++;
       }
     }
     // At least a fifth of the map is walkable land.
-    expect(passable).toBeGreaterThan(MAP_W * MAP_H * 0.2);
+    expect(passable).toBeGreaterThan(map.w * map.h * 0.2);
   });
 
   it('produces beaches and coastlines', () => {
-    const { biome } = generateWorld(1337);
+    const { biome } = gen(1337);
     let beaches = 0;
     for (let i = 0; i < biome.length; i++) {
       if (biome[i] === Biome.Beach)
@@ -81,16 +86,16 @@ describe('world generation', () => {
   });
 
   it('most walkable land can reach water', () => {
-    const map = generateWorld(1337);
+    const map = gen(1337);
     const flow = computeWaterFlow(map);
     let passable = 0;
     let reachable = 0;
-    for (let y = 0; y < MAP_H; y++) {
-      for (let x = 0; x < MAP_W; x++) {
+    for (let y = 0; y < map.h; y++) {
+      for (let x = 0; x < map.w; x++) {
         if (!isPassable(map, x, y))
           continue;
         passable++;
-        if (flow.dist[tileIndex(x, y)] >= 0)
+        if (flow.dist[tileIndex(x, y, map.w)] >= 0)
           reachable++;
       }
     }
