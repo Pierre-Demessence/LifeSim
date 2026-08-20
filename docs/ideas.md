@@ -23,12 +23,35 @@ simulating if it changes something the viewer can see.
 - [ ] **Spoilage** — meat spoils fast → pressure to eat, store, or preserve it quickly.
 - [ ] **Preservation** — smoking/drying to store meat longer.
 
+## Individual depth (bodies, attributes, personality)
+
+The per-individual data substrate — declared as data in
+[design/creature-data.md](design/creature-data.md); wiring rides the social layer
+(roadmap step 8). Every item still earns its keep via the observability rule.
+
+- [ ] **Bodyparts → capacities** — a species' body plan (eyes, ears, legs, heart…)
+  feeds `[0,1]` capacities (Sight, Moving, Manipulation…) that systems read;
+  injury/aging impairs a capacity (no eyes → can't navigate). Body plans are
+  per-species data, so quadrupeds or a 4-armed morph are just data.
+- [ ] **Attributes** — Strength / Agility / Endurance / Intelligence / Focus /
+  Perception (integer 1..100), biasing physical and mental tasks; per-species
+  medians and caps.
+- [ ] **Personality axes** — bipolar `0..1` traits (Generous↔Greedy, Honest↔
+  Deceitful, Brave↔Cowardly…) that *combine* to explain behaviour (hoarding needs
+  Greed; stealing needs Greed **and** Deceit); inherited.
+- [ ] **Utility-weighted decisions** *(keystone)* — replace the current hard
+  need-priority with option-scoring, so attributes/personality become the weights;
+  prerequisite for any personality-driven behaviour.
+- [ ] **Depth toggle groups** — enable/disable heavy per-agent systems to trade
+  population for depth (thousands-shallow vs. hundreds-deep); config-level first.
+
 ## Social & relationships
 
 - [ ] **Opinion edges** — each agent remembers how it feels about others, nudged by shared events (ate together +, helped +, stole −, kin +). Friends cluster; enemies avoid.
 - [ ] **Families / kinship** — parents, children, siblings tracked; kin bias cooperation.
 - [ ] **Inherited opinions** — a child inherits a parent's friends *and* enemies → feuds that span generations.
-- [ ] **Traits** — brave/cowardly, generous/greedy, loner/social…; bias decisions → visible personality; inherited.
+- [ ] **Traits** — see **Personality axes** under *Individual depth*: bipolar axes
+  that combine to bias decisions into visible, inherited personality.
 - [ ] **Mood meter** — needs + social + events; low mood → wander off, refuse work, pick fights, or leave the tribe.
 
 ## Groups, tribes & leadership

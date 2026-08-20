@@ -62,8 +62,13 @@ unchecked item is what's next. Done items also appear in
   predators/prey (fleeing needs the A\* from step 3), then herding. All ride the
   creature core from step 2 as parametrized species.
 - [ ] **8. Social & emergent layer** *(the vision payoff)* — built on robust agents
-  (step 2) and generations (step 4); each item specced from [ideas.md](ideas.md),
-  in roughly this order:
+  (step 2) and generations (step 4). The per-individual data it rides on
+  (bodyparts→capacities, attributes, personality axes, skills) is already declared
+  as data — see [design/creature-data.md](design/creature-data.md) — and its
+  **keystone** is upgrading the decision system from hard need-priority to
+  utility-weighted scoring, so personality becomes the tilts that make behaviour
+  explainable. Each item is specced from [ideas.md](ideas.md), in roughly this
+  order:
   1. Relationships / opinions → families.
   2. Tribes → leadership → group goals.
   3. Economy: roles, sharing vs. hoarding, stockpiles.
@@ -88,6 +93,10 @@ unchecked item is what's next. Done items also appear in
 
 ## Parked (pull in when it bites)
 
+- **Depth toggle groups** — enable/disable heavy per-agent systems (body,
+  personality, …) so depth×count is a *dial*: thousands-shallow or hundreds-deep.
+  Config-level first, runtime later. See
+  [design/creature-data.md](design/creature-data.md).
 - **Save/load & serialization** — none yet; matters once a run is worth keeping.
 - **Simulation LOD / performance** — coarse-simulate distant agents; only when agent
   counts actually hurt.
