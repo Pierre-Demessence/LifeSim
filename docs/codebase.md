@@ -9,7 +9,9 @@ src/
   sim/                 Pure simulation — NO DOM. Unit-testable in isolation.
     components.ts      Component defs (Position re-export, Needs slots, Brain, SpeciesId) + Action/NeedType + CreatureTag.
     context.ts         SimContext handed to every system each tick.
-    species.ts         Species registry (data-driven: needs config, satisfiers, speed) — Human + Deer.
+    species/           Species data (one file each): shared.ts (Species/NeedConfig/Satisfier schema + CORE_PLAN), human.ts, deer.ts, index.ts registry.
+    traits.ts          Individual-depth taxonomy (schema only): capacities, bodyparts, attributes, personality, skills. Declared, not yet wired.
+    distribution.ts    Trait sampling maths (bell curve, inverse-normal CDF); pure, seeded.
     events.ts          Domain events (died/ate/drank/born) raised deterministically each tick.
     noise.ts           Deterministic value noise + fBm (chunk-ready, pure).
     map.ts             Biomes + elevation/temperature/moisture fields, world generation from GenParams, dimension-parametrized tile helpers.
@@ -70,8 +72,9 @@ docs/
 
 - **New behaviour** → add a system file in `sim/systems/`, wire it into
   `SYSTEMS` with the right `runAfter`.
-- **New species** → add a `Species` record (needs config, satisfiers, speed) to
-  the `SPECIES` registry in `sim/species.ts`; no new systems or classes.
+- **New species** → add a `Species` record (needs config, satisfiers, speed,
+  body plan, trait tuning) as a new file in `sim/species/` and list it in
+  `sim/species/index.ts`; no new systems or classes.
 - **New creature data** → add a `ComponentDef` in `sim/components.ts` and register
   it in `createSimulation`.
 - **New biome/resource** → extend `Biome` (and the `PASSABLE`/`IS_WATER`/
