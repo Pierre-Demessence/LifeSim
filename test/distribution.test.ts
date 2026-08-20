@@ -2,7 +2,6 @@ import { makeSeededRng } from '@pierre/ecs/modules/rng';
 import { describe, expect, it } from 'vitest';
 
 import {
-  clamp,
   invNormalCdf,
   resolveTuning,
   sampleTrait,
@@ -10,14 +9,6 @@ import {
   standardNormal,
 } from '../src/sim/distribution';
 import { ATTRIBUTE_DISTRIBUTION } from '../src/sim/traits';
-
-describe('clamp', () => {
-  it('bounds a value to [min, max]', () => {
-    expect(clamp(5, 1, 10)).toBe(5);
-    expect(clamp(-3, 1, 10)).toBe(1);
-    expect(clamp(42, 1, 10)).toBe(10);
-  });
-});
 
 describe('invNormalCdf', () => {
   it('maps the median to 0', () => {

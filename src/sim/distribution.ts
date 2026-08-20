@@ -4,6 +4,8 @@
  * given a seeded rng (rng() → [0,1)); not wired to spawns yet.
  */
 
+import { clamp } from '@pierre/ecs/modules/math';
+
 import type { TraitDistribution, TraitTuning } from './traits';
 
 /** Neutral band half-width (and extreme band width) as a fraction of the range. */
@@ -48,10 +50,6 @@ export function sampleTrait(
 export function sigmaFor(centerMass: number): number {
   const z = invNormalCdf((1 + clamp(centerMass, 0, 0.999999)) / 2);
   return z > 0 ? CENTER_HALF_BAND / z : CENTER_HALF_BAND;
-}
-
-export function clamp(v: number, min: number, max: number): number {
-  return v < min ? min : v > max ? max : v;
 }
 
 /** Box–Muller standard normal from two uniforms. */

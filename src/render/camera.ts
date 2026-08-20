@@ -1,3 +1,5 @@
+import { clamp } from '@pierre/ecs/modules/math';
+
 export interface Camera {
   /** World coordinate (in tiles) shown at the viewport's top-left. */
   x: number;
@@ -15,10 +17,6 @@ export function fitCamera(cam: Camera, viewW: number, viewH: number, mapW: numbe
   cam.zoom = Math.max(0.5, Math.min(viewW / mapW, viewH / mapH));
   cam.x = (mapW - viewW / cam.zoom) / 2;
   cam.y = (mapH - viewH / cam.zoom) / 2;
-}
-
-function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v;
 }
 
 /** Keep the view over the map (or centered when the map is smaller than view). */
