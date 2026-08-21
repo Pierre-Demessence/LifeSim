@@ -1,0 +1,179 @@
+import type { EntityId } from '@pierre/ecs/entity-id';
+import type { SchedulableSystem } from '@pierre/ecs/scheduler';
+
+import type { SimContext } from '../context';
+import type { Life } from '../components';
+import type { Species } from '../species';
+
+import { clamp } from '@pierre/ecs/modules/math';
+
+import { BIRTH_JITTER, MAX_POPULATION, MUTATION_STDDEV, NEEDS_MAX, NEWBORN_NEED_FRACTION, REPRO_CHECK_TICKS, REPRO_RADIUS, REPRO_SURPLUS_FRACTION, TICKS_PER_YEAR } from '../../config';
+import { AttributesDef, CreatureTag, LifeDef, NEED_COUNT, NeedsDef, PositionDef, Sex, SpeciesIdDef } from '../components';
+import { hellinCount, standardNormal } from '../distribution';
+import { EventType } from '../events';
+import { daysToTicks } from '../life';
+import { isPassable } from '../map';
+import { spawnCreature } from '../spawn';
+import { SPECIES } from '../species';
+import { ATTRIBUTE_COUNT, ATTRIBUTE_MAX, ATTRIBUTE_MIN } from '../traits';
+
+/**
+ * Sexed, proximity two-parent reproduction with gestation. A well-fed mature
+ * female near a well-fed mature male conceives (offspring count via Hellin's
+ * law); after the species' gestation she bears the young near herself and enters
+ * a post-birth cooldown. Conception attempts are staggered by id; a pregnancy is
+ * resolved the tick it comes to term. Deterministic: the id set is snapshotted
+ * before spawning (births add entities), iterated ascending, and all randomness
+ * flows through `ctx.lifeRng`.
+ */
+export const reproductionSystem: SchedulableSystem<SimContext> = {
+  name: 'reproduction',
+  runAfter: ['recover'],
+  run(ctx) {
+    const lifes = ctx.world.getStore(LifeDef);
+    const speciesIds = ctx.world.getStore(SpeciesIdDef);
+    const needsStore = ctx.world.getStore(NeedsDef);
+    const creatures = ctx.world.getTag(CreatureTag);
+
+    // Snapshot the ids: births below add to the life store, and a live iterator
+    // could then visit the newborns in an undefined position. Stores iterate in
+    // insertion order = ascending id (the repo determinism invariant every system
+    // relies on), so the snapshot is order-stable across identical runs without an
+    // explicit sort. Determinism is covered by test/lifecycle.test.ts.
+    const ids = [...lifes.keys()];
+    for (const id of ids) {
+      const life = lifes.get(id);
+      if (!life)
+        continue;
+      const sid = speciesIds.get(id)!;
+      const species = SPECIES[sid];
+
+      // 1) A pregnancy that has reached term: bear the young now.
+      if (life.pregnantUntilTick >= 0 && ctx.tick >= life.pregnantUntilTick) {
+        giveBirth(ctx, id, life, sid, species);
+        continue;
+      }
+
+      // 2) Conception (females initiate; staggered to spread the mate query).
+      if ((ctx.tick + id) % REPRO_CHECK_TICKS !== 0)
+        continue;
+      if (creatures.size >= MAX_POPULATION)
+        continue;
+      const ageYears = (ctx.tick - life.birthTick) / TICKS_PER_YEAR;
+      if (!fertileFemale(life, ageYears, species, ctx.tick, needsStore.get(id)!))
+        continue;
+
+      const mate = findMate(ctx, id, sid, species);
+      if (mate < 0)
+        continue;
+
+      life.pregnantUntilTick = ctx.tick + daysToTicks(species.repro.gestationDays);
+      life.pendingOffspring = hellinCount(ctx.lifeRng, species.repro.twinRate);
+      life.mateId = mate;
+    }
+  },
+};
+
+/** Every active (decaying) need at or above the surplus fraction of NEEDS_MAX. */
+function wellFed(n: Float32Array, species: Species): boolean {
+  const threshold = REPRO_SURPLUS_FRACTION * NEEDS_MAX;
+  for (let k = 0; k < NEED_COUNT; k++) {
+    if (species.needs[k].decay > 0 && n[k] < threshold)
+      return false;
+  }
+  return true;
+}
+
+function fertileFemale(life: Life, ageYears: number, species: Species, tick: number, n: Float32Array): boolean {
+  if (life.sex !== Sex.Female || life.pregnantUntilTick >= 0 || tick < life.cooldownUntilTick)
+    return false;
+  if (ageYears < species.repro.maturityYears)
+    return false;
+  const menopause = species.repro.menopauseYears;
+  if (menopause !== undefined && ageYears >= menopause)
+    return false;
+  return wellFed(n, species);
+}
+
+/** Nearest fertile male of the same species within the reproduction radius;
+ * ties broken by lower id so the choice is iteration-order independent. */
+function findMate(ctx: SimContext, femaleId: EntityId, sid: number, species: Species): number {
+  const positions = ctx.world.getStore(PositionDef);
+  const speciesIds = ctx.world.getStore(SpeciesIdDef);
+  const lifes = ctx.world.getStore(LifeDef);
+  const needsStore = ctx.world.getStore(NeedsDef);
+  const p = positions.get(femaleId)!;
+  const r = REPRO_RADIUS;
+  const r2 = r * r;
+  let mate = -1;
+  let bestD = Infinity;
+  for (const other of ctx.world.spatial.queryRect({ x: p.x - r, y: p.y - r }, { x: p.x + r, y: p.y + r })) {
+    if (other === femaleId || speciesIds.get(other) !== sid)
+      continue;
+    const ol = lifes.get(other)!;
+    if (ol.sex !== Sex.Male)
+      continue;
+    const oAge = (ctx.tick - ol.birthTick) / TICKS_PER_YEAR;
+    if (oAge < species.repro.maturityYears)
+      continue;
+    if (!wellFed(needsStore.get(other)!, species))
+      continue;
+    const op = positions.get(other)!;
+    const dx = op.x - p.x;
+    const dy = op.y - p.y;
+    const d = dx * dx + dy * dy;
+    if (d > r2)
+      continue;
+    if (d < bestD || (d === bestD && other < mate)) {
+      bestD = d;
+      mate = other;
+    }
+  }
+  return mate;
+}
+
+/** Bear the pending offspring near the mother, then start her cooldown. */
+function giveBirth(ctx: SimContext, motherId: EntityId, life: Life, sid: number, species: Species): void {
+  const positions = ctx.world.getStore(PositionDef);
+  const attrs = ctx.world.getStore(AttributesDef);
+  const mp = positions.get(motherId) as { x: number; y: number };
+  const motherAttrs = attrs.get(motherId) as Uint16Array;
+  // Father may have died while she was pregnant; fall back to a single parent.
+  const fatherAttrs = (attrs.get(life.mateId) as Uint16Array | undefined) ?? motherAttrs;
+
+  for (let k = 0; k < life.pendingOffspring; k++) {
+    let bx = mp.x + (ctx.lifeRng() * 2 - 1) * BIRTH_JITTER;
+    let by = mp.y + (ctx.lifeRng() * 2 - 1) * BIRTH_JITTER;
+    if (!isPassable(ctx.terrain, Math.floor(bx), Math.floor(by))) {
+      bx = mp.x;
+      by = mp.y;
+    }
+    const childAttrs = inherit(ctx.lifeRng, motherAttrs, fatherAttrs);
+    const sex = ctx.lifeRng() < 0.5 ? Sex.Male : Sex.Female;
+    const n = new Float32Array(NEED_COUNT).fill(NEWBORN_NEED_FRACTION * NEEDS_MAX);
+    const childId = spawnCreature(ctx.world, {
+      speciesId: sid,
+      x: bx,
+      y: by,
+      needs: n,
+      attributes: childAttrs,
+      life: { sex, birthTick: ctx.tick, cooldownUntilTick: 0, pregnantUntilTick: -1, pendingOffspring: 0, mateId: -1 },
+    });
+    ctx.events.push({ type: EventType.Born, entity: childId, tick: ctx.tick, x: bx, y: by, species: sid, mother: motherId, father: life.mateId });
+  }
+
+  life.pregnantUntilTick = -1;
+  life.pendingOffspring = 0;
+  life.mateId = -1;
+  life.cooldownUntilTick = ctx.tick + daysToTicks(species.repro.cooldownDays);
+}
+
+/** Child attribute = parents' blend + a small seeded mutation, clamped. */
+function inherit(rng: () => number, mother: Uint16Array, father: Uint16Array): Uint16Array {
+  const child = new Uint16Array(ATTRIBUTE_COUNT);
+  for (let a = 0; a < ATTRIBUTE_COUNT; a++) {
+    const blend = (mother[a] + father[a]) / 2 + standardNormal(rng) * MUTATION_STDDEV;
+    child[a] = Math.round(clamp(blend, ATTRIBUTE_MIN, ATTRIBUTE_MAX));
+  }
+  return child;
+}

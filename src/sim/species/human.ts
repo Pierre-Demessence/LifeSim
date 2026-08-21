@@ -36,4 +36,17 @@ export const HUMAN: Species = {
   bodyPlan: [...CORE_PLAN, { part: PartType.Arm, count: 2 }, { part: PartType.Leg, count: 2 }],
   attributes: {},
   personality: {},
+  repro: {
+    strategy: 'singleton',
+    twinRate: 0.03,
+    maturityYears: 18,
+    menopauseYears: 50,
+    gestationDays: 270,
+    cooldownDays: 730,
+  },
+  life: {
+    oldStageYears: 55,
+    mortalityMedianYears: 80,
+    mortalityRareYears: 100,
+  },
 };

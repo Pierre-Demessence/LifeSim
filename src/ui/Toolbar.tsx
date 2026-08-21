@@ -1,28 +1,31 @@
 import type { PanelId } from './store';
 
-import { FAST_MULTIPLIER } from '../config';
+import { SPEED_MULTIPLIERS, TICKS_PER_YEAR } from '../config';
 import { panels, togglePanel, uiPopulation, uiSpeed, uiTick } from './store';
 
 const SPEEDS: readonly { label: string; value: number }[] = [
   { label: 'Pause', value: 0 },
   { label: '1×', value: 1 },
-  { label: 'Fast', value: FAST_MULTIPLIER },
+  ...SPEED_MULTIPLIERS.map(m => ({ label: `${m}×`, value: m })),
 ];
 
 const PANEL_TOGGLES: readonly { id: PanelId; label: string }[] = [
   { id: 'population', label: 'Population' },
   { id: 'activity', label: 'Activity' },
   { id: 'deaths', label: 'Deaths' },
+  { id: 'pyramid', label: 'Pyramid' },
+  { id: 'stats', label: 'Stats' },
   { id: 'events', label: 'Events' },
   { id: 'perf', label: 'Perf' },
 ];
 
 export function Toolbar({ onSetSpeed, onNewSimulation }: { onSetSpeed: (s: number) => void; onNewSimulation: () => void }) {
   const open = panels.value;
+  const year = Math.floor(uiTick.value / TICKS_PER_YEAR) + 1;
   return (
     <div class="ls-bar">
       <div class="ls-stats">
-        {`tick ${uiTick.value} · pop ${uiPopulation.value}`}
+        {`tick ${uiTick.value} · year ${year} · pop ${uiPopulation.value}`}
       </div>
       <div class="ls-controls">
         {SPEEDS.map(s => (

@@ -37,8 +37,10 @@ export const INITIAL_DEER = 200;
 
 /** Cap on sim ticks processed per rendered frame (prevents spiral-of-death). */
 export const MAX_TICKS_PER_FRAME = 50;
-/** Fast-forward multiplier for the "Fast" speed control. */
-export const FAST_MULTIPLIER = 8;
+/** Selectable fast-forward multipliers (Pause and 1× are always offered too).
+ * The high ones are CPU-bound at large populations but reachable at a few
+ * hundred creatures. */
+export const SPEED_MULTIPLIERS = [5, 10, 50, 100, 500] as const;
 
 /**
  * A rendered frame counts as a "hitch" (visible stutter) when it takes longer
@@ -133,3 +135,41 @@ export const BUSH_CAPACITY = 60;
 export const FOOD_REGROW_TICKS = 600;
 /** Fraction of grass tiles that start as bushes. */
 export const BUSH_FRACTION = 0.02;
+
+// --- Life-cycle: aging clock -----------------------------------------------
+// The metabolic clock (needs, above) and the aging clock are DECOUPLED so both
+// stay watchable despite a real ~1:30,000 gap between "gets hungry" (hours) and
+// "grows old" (decades). Needs are tuned for on-screen rhythm; aging runs on its
+// own dial so a "year" costs few ticks and generations are a fast-forward view.
+/** In-sim ticks per displayed year — the sole aging dial. Age (years) =
+ * (tick − birthTick) / TICKS_PER_YEAR. ~700 = "fast dynasties". */
+export const TICKS_PER_YEAR = 700;
+/** Convenience: ticks per in-sim day, for gestation/cooldown authored in days. */
+export const TICKS_PER_DAY = TICKS_PER_YEAR / 365;
+
+// --- Life-cycle: mortality (Gompertz) --------------------------------------
+/** Re-roll each creature's old-age death hazard every N ticks (staggered by id,
+ * like sight/share). ~monthly: one exp + one rng per creature per check. */
+export const MORTALITY_CHECK_TICKS = 58; // ≈ TICKS_PER_YEAR / 12
+
+// --- Life-cycle: reproduction ----------------------------------------------
+/** Attempt conception every N ticks (staggered by id) — spreads the spatial
+ * mate query across ticks rather than clumping it. */
+export const REPRO_CHECK_TICKS = 20;
+/** Tiles within which a fertile female finds a mate. */
+export const REPRO_RADIUS = 6;
+/** A creature is "well-fed enough to breed" when every active need is at least
+ * this fraction of NEEDS_MAX — the surplus gate that ties population to food. */
+export const REPRO_SURPLUS_FRACTION = 0.6;
+/** Newborn needs start at this fraction of NEEDS_MAX (not starving, not full). */
+export const NEWBORN_NEED_FRACTION = 0.7;
+/** Std-dev (attribute points) of the mutation added to the parent blend. */
+export const MUTATION_STDDEV = 4;
+/** Offspring spawn within this many tiles of the mother. */
+export const BIRTH_JITTER = 0.5;
+/** Skew exponent for starting-population ages: age = rareAge · rng^skew. 1 =
+ * uniform, >1 = young-skewed pyramid (more youngsters than elders). */
+export const START_AGE_SKEW = 2;
+/** Performance valve: suppress new conceptions above this population (never
+ * kills a creature). NOT an anti-extinction safeguard — a pure cost ceiling. */
+export const MAX_POPULATION = 20000;

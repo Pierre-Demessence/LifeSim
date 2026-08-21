@@ -209,6 +209,13 @@ All axes share one mechanism: draw from the species-tuned bell curve at spawn vi
 small seeded mutation. This keeps determinism (all randomness through `ctx.rng`)
 and gives the population standing variation the moment an axis is enabled.
 
+**Live for attributes (roadmap step 4).** Reproduction now runs this mechanism:
+an offspring's `AttributesDef` is the blend of both parents' attribute vectors
+plus a small mutation, drawn on the dedicated life rng stream (`seed+4`) so births
+don't shift the spawn/needs streams. Personality stays declared-only, so it does
+not inherit yet. A richer gene model (genotype/phenotype, dominant/recessive) is a
+parked idea in [ideas.md](../ideas.md).
+
 ## Dependency order (emergence per effort)
 
 1. **Attributes** — *wired* (Agility scales speed; shown in the inspect panel).

@@ -96,4 +96,37 @@ export const AttributesDef: ComponentDef<Attributes> = {
   deserialize: raw => raw as Attributes,
 };
 
+/** Biological sex — decides pairing (a birth needs one of each). */
+export const Sex = {
+  Male: 0,
+  Female: 1,
+} as const;
+export type SexId = (typeof Sex)[keyof typeof Sex];
+
+/**
+ * Age, sex, and reproduction state. Age is *derived* from `birthTick` (no
+ * per-tick write); `birthTick` may be negative for the starting population
+ * (born before tick 0). A female carries a pregnancy between conception and
+ * term; the father id is kept only to attribute parentage in the `Born` event.
+ */
+export interface Life {
+  sex: SexId;
+  /** Tick the creature was born (negative for the initial population). */
+  birthTick: number;
+  /** Earliest tick it may conceive again; 0 = ready. */
+  cooldownUntilTick: number;
+  /** Tick the current pregnancy comes to term, or -1 when not pregnant. */
+  pregnantUntilTick: number;
+  /** Offspring to bear at term (rolled at conception). */
+  pendingOffspring: number;
+  /** Father of the current pregnancy, or -1. */
+  mateId: number;
+}
+
+export const LifeDef: ComponentDef<Life> = {
+  name: 'life',
+  serialize: v => v,
+  deserialize: raw => raw as Life,
+};
+
 export const CreatureTag: TagDef = { name: 'creature' };

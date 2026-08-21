@@ -5,9 +5,11 @@ import type { SimContext } from '../context';
 import { deathSystem } from './death';
 import { decisionSystem } from './decision';
 import { regrowSystem } from './food';
+import { mortalitySystem } from './mortality';
 import { movementSystem } from './movement';
 import { needsDecaySystem } from './needs';
 import { recoverSystem } from './recover';
+import { reproductionSystem } from './reproduction';
 import { shareSystem } from './share';
 import { sightSystem } from './sight';
 
@@ -20,5 +22,7 @@ export const SYSTEMS: readonly SchedulableSystem<SimContext>[] = [
   movementSystem,
   recoverSystem,
   regrowSystem,
+  reproductionSystem,
+  mortalitySystem,
   deathSystem,
 ];

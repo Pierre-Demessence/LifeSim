@@ -129,6 +129,43 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Per-species panels (pyramid / deaths / stats): a dropdown atop the content. */
+.ls-panel-col {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 6px;
+}
+
+.ls-panel-col .ls-chart-fill {
+  flex: 1;
+  min-height: 0;
+}
+
+.ls-select {
+  align-self: flex-start;
+  background: #1b2128;
+  color: #c8ccd2;
+  border: 1px solid #2a3138;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+.ls-stats-body {
+  overflow: auto;
+}
+
+.ls-subhead {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid #222a32;
+  opacity: 0.7;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .ls-attr span {
   opacity: 0.7;
 }

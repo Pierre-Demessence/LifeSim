@@ -9,11 +9,12 @@ import { useEffect, useRef } from 'preact/hooks';
 
 import { ACTIVITY_LABELS } from '../metrics/collector';
 import { SPECIES } from '../sim/species';
-import { uiSampleVersion } from './store';
+import { uiSampleVersion, uiSelectedSpecies } from './store';
 
 const ACTIVITY_COLORS = ['#4a90d9', '#6fbf4f', '#e8c15a', '#c9b98a', '#8a949e'];
-const CAUSE_LABELS = ['Thirst', 'Hunger', 'Energy'];
-const CAUSE_COLORS = ['#4a90d9', '#6fbf4f', '#e8c15a'];
+export const CAUSE_LABELS = ['Thirst', 'Hunger', 'Energy', 'Old age'];
+const CAUSE_COLORS = ['#4a90d9', '#6fbf4f', '#e8c15a', '#9b8cc4'];
+const PYRAMID_COLORS = { male: '#4a90d9', female: '#d96a90' };
 
 const BASE_OPTS: ChartConfiguration['options'] = {
   animation: false,
@@ -28,8 +29,9 @@ const BASE_OPTS: ChartConfiguration['options'] = {
 
 type CanvasRef = RefObject<HTMLCanvasElement>;
 
-/** Create a Chart.js instance on mount, destroy on unmount, update on each sample. */
-function useChart(makeConfig: () => ChartConfiguration, update: (c: ChartType) => void): CanvasRef {
+/** Create a Chart.js instance on mount, destroy on unmount, update on each sample
+ * (and whenever `extra` changes, e.g. the selected species). */
+function useChart(makeConfig: () => ChartConfiguration, update: (c: ChartType) => void, extra = 0): CanvasRef {
   const version = uiSampleVersion.value; // subscribe: re-render each sample
   const ref = useRef<HTMLCanvasElement | null>(null);
   const chart = useRef<ChartType | null>(null);
@@ -43,12 +45,26 @@ function useChart(makeConfig: () => ChartConfiguration, update: (c: ChartType) =
   useEffect(() => {
     if (chart.current)
       update(chart.current);
-  }, [version]);
+  }, [version, extra]);
   return ref;
 }
 
 function ChartBody({ canvasRef }: { canvasRef: CanvasRef }) {
   return <div class="ls-chart-fill"><canvas ref={canvasRef} /></div>;
+}
+
+/** Dropdown bound to the shared per-species selector (pyramid / deaths / stats). */
+export function SpeciesSelect() {
+  const sel = uiSelectedSpecies.value;
+  return (
+    <select
+      class="ls-select"
+      value={sel}
+      onChange={e => { uiSelectedSpecies.value = Number((e.currentTarget as HTMLSelectElement).value); }}
+    >
+      {SPECIES.map(s => <option value={s.id}>{s.name}</option>)}
+    </select>
+  );
 }
 
 export function PopulationChart({ metrics }: { metrics: Metrics }) {
@@ -83,46 +99,47 @@ export function PopulationChart({ metrics }: { metrics: Metrics }) {
 }
 
 export function ActivityChart({ sim, metrics }: { sim: Simulation; metrics: Metrics }) {
+  const species = uiSelectedSpecies.value;
   const ref = useChart(
     () => ({
       type: 'bar',
       data: {
-        labels: SPECIES.map(s => s.name),
-        datasets: ACTIVITY_LABELS.map((label, b) => ({
-          label,
-          data: SPECIES.map(() => 0),
-          backgroundColor: ACTIVITY_COLORS[b],
-        })),
+        labels: ACTIVITY_LABELS.slice(),
+        datasets: [{ label: 'Creatures', data: ACTIVITY_LABELS.map(() => 0), backgroundColor: ACTIVITY_LABELS.map((_, b) => ACTIVITY_COLORS[b]) }],
       },
-      // Dedicated config (not the line BASE_OPTS): the category axis must NOT
-      // carry beginAtZero, or the horizontal bars fail to render.
+      // Horizontal bar of the selected species' activity mix. The category axis
+      // must NOT carry beginAtZero, or the bars fail to render.
       options: {
         animation: false,
         responsive: true,
         maintainAspectRatio: false,
         indexAxis: 'y',
-        plugins: { legend: { labels: { color: '#c8ccd2', boxWidth: 10, font: { size: 10 } } } },
+        plugins: { legend: { display: false } },
         scales: {
-          x: { stacked: true, beginAtZero: true, ticks: { color: '#8a949e', font: { size: 9 } }, grid: { color: '#2a3138' } },
-          y: { stacked: true, ticks: { color: '#8a949e', font: { size: 9 } }, grid: { color: '#2a3138' } },
+          x: { beginAtZero: true, ticks: { color: '#8a949e', font: { size: 9 } }, grid: { color: '#2a3138' } },
+          y: { ticks: { color: '#8a949e', font: { size: 9 } }, grid: { color: '#2a3138' } },
         },
       },
     }),
     (c) => {
-      const snap = metrics.snapshotActivity(sim);
-      c.data.labels = SPECIES.map(s => s.name);
-      ACTIVITY_LABELS.forEach((_, b) => {
-        const ds = c.data.datasets[b];
-        if (ds)
-          ds.data = snap.map(sp => sp[b]);
-      });
+      const row = metrics.snapshotActivity(sim)[uiSelectedSpecies.value] ?? [];
+      const ds = c.data.datasets[0];
+      if (ds)
+        ds.data = ACTIVITY_LABELS.map((_, b) => row[b] ?? 0);
       c.update('none');
     },
+    species,
   );
-  return <ChartBody canvasRef={ref} />;
+  return (
+    <div class="ls-panel-col">
+      <SpeciesSelect />
+      <ChartBody canvasRef={ref} />
+    </div>
+  );
 }
 
 export function DeathsChart({ metrics }: { metrics: Metrics }) {
+  const species = uiSelectedSpecies.value;
   const ref = useChart(
     () => ({
       type: 'line',
@@ -143,13 +160,76 @@ export function DeathsChart({ metrics }: { metrics: Metrics }) {
     }),
     (c) => {
       c.data.labels = metrics.labels.slice();
-      metrics.deaths.forEach((series, i) => {
+      const byCause = metrics.deaths[uiSelectedSpecies.value] ?? [];
+      byCause.forEach((series, i) => {
         const ds = c.data.datasets[i];
         if (ds)
           ds.data = series.slice();
       });
       c.update('none');
     },
+    species,
   );
-  return <ChartBody canvasRef={ref} />;
+  return (
+    <div class="ls-panel-col">
+      <SpeciesSelect />
+      <ChartBody canvasRef={ref} />
+    </div>
+  );
+}
+
+export function PyramidChart({ sim, metrics }: { sim: Simulation; metrics: Metrics }) {
+  const species = uiSelectedSpecies.value;
+  const ref = useChart(
+    () => ({
+      type: 'bar',
+      data: {
+        labels: [],
+        datasets: [
+          { label: 'Male', data: [], backgroundColor: PYRAMID_COLORS.male },
+          { label: 'Female', data: [], backgroundColor: PYRAMID_COLORS.female },
+        ],
+      },
+      options: {
+        animation: false,
+        responsive: true,
+        maintainAspectRatio: false,
+        indexAxis: 'y',
+        plugins: {
+          legend: { labels: { color: '#c8ccd2', boxWidth: 10, font: { size: 10 } } },
+          tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${Math.abs(Number(ctx.parsed.x))}` } },
+        },
+        scales: {
+          // Males are plotted negative so the bars diverge left/right; ticks show
+          // the absolute count on both sides.
+          x: { stacked: true, ticks: { color: '#8a949e', font: { size: 9 }, callback: v => Math.abs(Number(v)) }, grid: { color: '#2a3138' } },
+          y: { stacked: true, reverse: true, ticks: { color: '#8a949e', font: { size: 9 } }, grid: { color: '#2a3138' } },
+        },
+      },
+    }),
+    (c) => {
+      const pyr = metrics.snapshotPyramid(sim, uiSelectedSpecies.value);
+      c.data.labels = pyr.labels;
+      if (c.data.datasets[0])
+        c.data.datasets[0].data = pyr.male.map(v => -v);
+      if (c.data.datasets[1])
+        c.data.datasets[1].data = pyr.female.slice();
+      // Force a symmetric x-range so the centre line never shifts when one sex
+      // outnumbers the other.
+      const bound = Math.ceil(Math.max(1, ...pyr.male, ...pyr.female) * 1.1);
+      const xScale = c.options.scales?.x as { min?: number; max?: number } | undefined;
+      if (xScale) {
+        xScale.min = -bound;
+        xScale.max = bound;
+      }
+      c.update('none');
+    },
+    species,
+  );
+  return (
+    <div class="ls-panel-col">
+      <SpeciesSelect />
+      <ChartBody canvasRef={ref} />
+    </div>
+  );
 }

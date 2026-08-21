@@ -1,7 +1,8 @@
 import type { Simulation } from '../sim/simulation';
 import type { Camera } from './camera';
 
-import { BrainDef, MemoryDef, PositionDef, SpeciesIdDef } from '../sim/components';
+import { BrainDef, LifeDef, MemoryDef, PositionDef, SpeciesIdDef } from '../sim/components';
+import { ageInYears } from '../sim/life';
 import { tileIndex } from '../sim/map';
 import { SPECIES } from '../sim/species';
 
@@ -44,8 +45,8 @@ export function renderScene(
   const brains = sim.world.getStore(BrainDef);
   const positions = sim.world.getStore(PositionDef);
   const speciesIds = sim.world.getStore(SpeciesIdDef);
+  const lifes = sim.world.getStore(LifeDef);
   const size = Math.max(2, cam.zoom * 0.9);
-  const half = size / 2;
 
   for (const id of brains.keys()) {
     const p = positions.get(id)!;
@@ -53,8 +54,14 @@ export function renderScene(
     const sy = (p.y - cam.y) * cam.zoom;
     if (sx < -size || sy < -size || sx > width + size || sy > height + size)
       continue;
-    ctx2d.fillStyle = SPECIES[speciesIds.get(id)!].color;
-    ctx2d.fillRect(sx - half, sy - half, size, size);
+    const species = SPECIES[speciesIds.get(id)!];
+    // Scale square by age: newborns render at half size, full at maturity.
+    const life = lifes.get(id);
+    const ageScale = life ? 0.5 + 0.5 * Math.min(1, ageInYears(sim.tick, life.birthTick) / species.repro.maturityYears) : 1;
+    const csize = size * ageScale;
+    const chalf = csize / 2;
+    ctx2d.fillStyle = species.color;
+    ctx2d.fillRect(sx - chalf, sy - chalf, csize, csize);
   }
 
   if (selectedId !== null) {

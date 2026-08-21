@@ -25,4 +25,16 @@ export const DEER: Species = {
     [Attribute.Intelligence]: { median: 12, max: 25 },
   },
   personality: {},
+  repro: {
+    strategy: 'singleton',
+    twinRate: 0.01,
+    maturityYears: 2,
+    gestationDays: 250,
+    cooldownDays: 90,
+  },
+  life: {
+    oldStageYears: 10,
+    mortalityMedianYears: 12,
+    mortalityRareYears: 18,
+  },
 };

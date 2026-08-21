@@ -7,11 +7,12 @@ src/
   config.ts            All tunable constants (map size, tick rate, needs, speeds).
   main.tsx             Browser entry: canvas, fixed-timestep loop, input, mounts the Preact UI; session holder rebuildable from a SetupConfig (New simulation).
   sim/                 Pure simulation — NO DOM. Unit-testable in isolation.
-    components.ts      Component defs (Position re-export, Needs slots, Brain, SpeciesId) + Action/NeedType + CreatureTag.
-    context.ts         SimContext handed to every system each tick.
-    species/           Species data (one file each): shared.ts (Species/NeedConfig/Satisfier schema + CORE_PLAN), human.ts, deer.ts, index.ts registry.
+    components.ts      Component defs (Position re-export, Needs slots, Brain, SpeciesId, Attributes, Life+Sex) + Action/NeedType + CreatureTag.
+    context.ts         SimContext handed to every system each tick (rng, lifeRng, mortality curves).
+    species/           Species data (one file each): shared.ts (Species/NeedConfig/Satisfier + Repro/Life config schema + CORE_PLAN), human.ts, deer.ts, index.ts registry.
     traits.ts          Individual-depth taxonomy (schema only): capacities, bodyparts, attributes, personality, skills. Declared, not yet wired.
-    distribution.ts    Trait sampling maths (bell curve, inverse-normal CDF); pure, seeded.
+    distribution.ts    Trait sampling maths (bell curve, inverse-normal CDF) + Gompertz mortality fit/hazard + Hellin multiples; pure, seeded.
+    life.ts            Life-cycle helpers: age-in-years, life stage, day/year→tick conversions (pure).
     events.ts          Domain events (died/ate/drank/born) raised deterministically each tick.
     noise.ts           Deterministic value noise + fBm (chunk-ready, pure).
     map.ts             Biomes + elevation/temperature/moisture fields, world generation from GenParams, dimension-parametrized tile helpers.
@@ -19,8 +20,9 @@ src/
     flowfield.ts       Multi-source BFS flow-fields (static water, rebuilt food).
     food.ts            Dynamic food layer (bush amounts + regrow timers).
     simulation.ts      createSimulation(config: SetupConfig): world + systems + spawn; step()/population()/stateHash()/events.
+    spawn.ts           spawnCreature(world, params): the one place a creature entity is created (shared by initial spawn + reproduction).
     hash.ts            32-bit world-state hash for determinism checks.
-    systems/           One file per system (needs, decision, movement, recover, food, death); index.ts orders SYSTEMS.
+    systems/           One file per system (needs, sight, share, decision, movement, recover, food, reproduction, mortality, death); index.ts orders SYSTEMS.
   render/              Canvas 2D drawing — DOM.
     camera.ts          Pan/zoom view + world<->screen transforms.
     terrain-cache.ts   Rasterizes the static world (biome colours + elevation shading) to an offscreen canvas once.

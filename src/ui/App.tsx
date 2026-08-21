@@ -3,13 +3,14 @@ import type { SetupConfig } from '../sim/setup';
 import type { Simulation } from '../sim/simulation';
 
 import { Window, WindowLayer } from '../winkit';
-import { ActivityChart, DeathsChart, PopulationChart } from './Charts';
+import { ActivityChart, DeathsChart, PopulationChart, PyramidChart } from './Charts';
 import { EventTicker } from './EventTicker';
 import { InspectPanel } from './InspectPanel';
 import { PerfPanel } from './PerfPanel';
 import { windowLayoutStorage } from './persistence';
 import { Setup } from './Setup';
 import { panels, setPanel, setupConfig, setupOpen, uiInspect } from './store';
+import { StatsPanel } from './StatsPanel';
 import { Toolbar } from './Toolbar';
 
 interface AppProps {
@@ -40,7 +41,7 @@ export function App({ sim, metrics, onSetSpeed, onStart, onNewSimulation }: AppP
           <PopulationChart metrics={metrics} />
         </Window>
         <Window
-          title="Activity by species"
+          title="Activity"
           open={open.activity}
           persistKey="lifesim.win.activity"
           storage={windowLayoutStorage}
@@ -60,6 +61,28 @@ export function App({ sim, metrics, onSetSpeed, onStart, onNewSimulation }: AppP
           onClose={() => setPanel('deaths', false)}
         >
           <DeathsChart metrics={metrics} />
+        </Window>
+        <Window
+          title="Population pyramid"
+          open={open.pyramid}
+          persistKey="lifesim.win.pyramid"
+          storage={windowLayoutStorage}
+          defaultPosition={{ x: 816, y: 64 }}
+          defaultSize={{ w: 340, h: 300 }}
+          onClose={() => setPanel('pyramid', false)}
+        >
+          <PyramidChart sim={sim} metrics={metrics} />
+        </Window>
+        <Window
+          title="Statistics"
+          open={open.stats}
+          persistKey="lifesim.win.stats"
+          storage={windowLayoutStorage}
+          defaultPosition={{ x: 816, y: 380 }}
+          defaultSize={{ w: 320, h: 260 }}
+          onClose={() => setPanel('stats', false)}
+        >
+          <StatsPanel sim={sim} metrics={metrics} />
         </Window>
         <Window
           title="Events"

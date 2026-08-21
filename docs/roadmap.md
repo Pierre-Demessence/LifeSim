@@ -49,9 +49,15 @@ unchecked item is what's next. Done items also appear in
     targets (field-of-view + a shared team map feed the flow-field's sources)
     rather than an omniscient global search. See the no-omniscience rule in
     [vision.md](vision.md) and the field-of-view mechanic in [ideas.md](ideas.md).
-- [ ] **4. Reproduction, aging, life-cycle** *(plumbing)* — with anti-extinction
-  safeguards. Unlocks *two* later steps: animal population dynamics **and** the
-  whole social-history layer (no generations → no families, feuds, or history).
+- [x] **4. Reproduction, aging, life-cycle** *(plumbing)* — sexed proximity
+  two-parent reproduction with gestation and trait **inheritance** (both parents
+  blended + mutated); aging on a clock decoupled from metabolism (age in years),
+  with old age modelled as a rising **Gompertz** mortality hazard. **No
+  anti-extinction safeguard** — surplus-gated breeding self-limits population, and
+  a badly-tuned world is *meant* to be able to die out. Unlocks *two* later steps:
+  animal population dynamics **and** the whole social-history layer (no
+  generations → no families, feuds, or history). See
+  [design/creature-data.md](design/creature-data.md) for the inherited data.
 - [ ] **5. Temperature** *(environment)* — a need-modifier driven by terrain (cold
   drains energy), which is what gives *shelter* and *fire* a reason to exist.
   Day/night and seasons are later extensions.

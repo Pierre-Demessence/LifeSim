@@ -60,6 +60,67 @@ export function standardNormal(rng: () => number): number {
 }
 
 /**
+ * Gompertz old-age mortality: the death hazard rises exponentially with age,
+ * `h(age) = a · e^(g·age)` (per year). This produces the realistic shape — near-
+ * zero when young, steep in old age, with a long thin tail and no hard cap.
+ */
+export interface GompertzParams {
+  readonly a: number;
+  readonly g: number;
+}
+
+/**
+ * Fit Gompertz `{a, g}` from two survival percentiles: `medianYears` (50% have
+ * died of old age) and `rareYears` (99% have). Survival is
+ * `S(t) = exp(-(a/g)(e^(g·t) − 1))`, so the two constraints reduce to a single
+ * increasing equation in `g` solved by bisection, then `a` follows directly.
+ */
+export function fitGompertz(medianYears: number, rareYears: number): GompertzParams {
+  const l50 = Math.LN2; //          −ln(0.5)
+  const l99 = Math.log(100); //     −ln(0.01)
+  const ratio = l99 / l50;
+  // ratio decreasing? no — (e^{g·rare}−1)/(e^{g·median}−1) increases with g from
+  // rare/median (g→0) toward ∞, so a root exists whenever rare/median < ratio.
+  const shape = (g: number): number => (Math.exp(g * rareYears) - 1) / (Math.exp(g * medianYears) - 1);
+  let lo = 1e-6;
+  let hi = 1;
+  while (shape(hi) < ratio && hi < 1e3)
+    hi *= 2;
+  for (let i = 0; i < 100; i++) {
+    const mid = (lo + hi) / 2;
+    if (shape(mid) < ratio)
+      lo = mid;
+    else
+      hi = mid;
+  }
+  const g = (lo + hi) / 2;
+  const a = (g * l50) / (Math.exp(g * medianYears) - 1);
+  return { a, g };
+}
+
+/** Per-year old-age death hazard at `ageYears` for a fitted curve. */
+export function gompertzHazard(ageYears: number, p: GompertzParams): number {
+  return p.a * Math.exp(p.g * Math.max(0, ageYears));
+}
+
+/** Survival probability to `ageYears`: `S(t) = exp(-(a/g)(e^(g·t) − 1))`. */
+export function gompertzSurvival(ageYears: number, p: GompertzParams): number {
+  return Math.exp(-(p.a / p.g) * (Math.exp(p.g * ageYears) - 1));
+}
+
+/**
+ * Offspring count under Hellin's law: one, plus geometrically-decaying extras at
+ * rate `twinRate` (P(≥2)=p, P(≥3)=p², …). One knob reproduces the observed
+ * twin/triplet/quad rates of single-birth species.
+ */
+export function hellinCount(rng: () => number, twinRate: number): number {
+  let count = 1;
+  while (rng() < twinRate)
+    count += 1;
+  return count;
+}
+
+/**
  * Inverse standard-normal CDF (quantile function): maps a probability p∈(0,1) to
  * the z-score with that lower-tail area. Acklam's rational approximation,
  * accurate to ~1e-9 — a standard numeric routine with no external dependency.

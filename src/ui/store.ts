@@ -12,6 +12,14 @@ export interface InspectInfo {
   energy: number;
   x: number;
   y: number;
+  /** Age in displayed years. */
+  ageYears: number;
+  /** Life stage name (Kid / Adult / Old). */
+  stage: string;
+  /** Sex label (Male / Female). */
+  sex: string;
+  /** True while gestating. */
+  pregnant: boolean;
   /** How many water spots this creature has discovered. */
   knownWater: number;
   /** How many food tiles this creature remembers. */
@@ -97,6 +105,8 @@ export const uiSpeed = signal(1);
 export const uiInspect = signal<InspectInfo | null>(null);
 /** Bumped each time the metrics collector samples, to refresh the charts. */
 export const uiSampleVersion = signal(0);
+/** Which species the per-species panels (pyramid, deaths, stats) show. */
+export const uiSelectedSpecies = signal(0);
 /** Most recent notable events, newest first (capped). */
 export const uiEvents = signal<TickerEntry[]>([]);
 
@@ -105,7 +115,7 @@ export const setupOpen = signal(true);
 /** The config the setup screen edits (seeded from the last-started world). */
 export const setupConfig = signal<SetupConfig>(DEFAULT_SETUP);
 
-export type PanelId = 'population' | 'activity' | 'deaths' | 'events' | 'perf' | 'inspect';
+export type PanelId = 'population' | 'activity' | 'deaths' | 'pyramid' | 'stats' | 'events' | 'perf' | 'inspect';
 
 /** Which windows are open. App-owned; the toolbar toggles these. Loaded from
  * localStorage so closed windows stay closed across reloads. The `inspect`

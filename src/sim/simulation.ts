@@ -9,15 +9,17 @@ import { EcsWorld, Scheduler } from '@pierre/ecs';
 import { makeSeededRng } from '@pierre/ecs/modules/rng';
 import { FrameStats } from '@pierre/ecs/modules/stats';
 
-import { NEEDS_MAX, SPATIAL_CELL_SIZE } from '../config';
-import { Action, AttributesDef, BrainDef, CreatureTag, MemoryDef, NEED_COUNT, NeedsDef, PositionDef, SpeciesIdDef } from './components';
-import { resolveTuning, sampleTrait } from './distribution';
+import { NEEDS_MAX, SPATIAL_CELL_SIZE, START_AGE_SKEW } from '../config';
+import { AttributesDef, BrainDef, CreatureTag, LifeDef, MemoryDef, NEED_COUNT, NeedsDef, PositionDef, Sex, SpeciesIdDef } from './components';
+import { fitGompertz, resolveTuning, sampleTrait } from './distribution';
 import { computeWaterFlow } from './flowfield';
 import { createFoodLayer } from './food';
 import { computeStateHash } from './hash';
+import { yearsToTicks } from './life';
 import { generateWorld, isPassable, tileIndex } from './map';
 import { DEFAULT_SETUP } from './setup';
 import { ContinuousSpatial } from './spatial';
+import { spawnCreature } from './spawn';
 import { SPECIES, SpeciesId, type Species } from './species';
 import { SYSTEMS } from './systems';
 import { type AttributeId, ATTRIBUTE_COUNT, ATTRIBUTE_DISTRIBUTION, ATTRIBUTE_MAX, ATTRIBUTE_MIN } from './traits';
@@ -80,6 +82,7 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
   world.registerComponent(SpeciesIdDef);
   world.registerComponent(MemoryDef);
   world.registerComponent(AttributesDef);
+  world.registerComponent(LifeDef);
   world.registerTag(CreatureTag);
 
   // Index creature positions so "who is near here?" (click-select now, the
@@ -98,13 +101,12 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
   // A dedicated stream for genetics keeps attribute rolls from shifting the
   // spawn-position / needs draws (so wiring attributes doesn't reshuffle runs).
   const attrRng = makeSeededRng((seed + 3) | 0);
+  // Life events (births, sex, ages, deaths of old age) draw from their own
+  // stream so they don't reshuffle the spawn/needs/attribute draws.
+  const lifeRng = makeSeededRng((seed + 4) | 0);
+  // Fit each species' old-age mortality curve once from its two percentiles.
+  const mortality = SPECIES.map(s => fitGompertz(s.life.mortalityMedianYears, s.life.mortalityRareYears));
 
-  const positions = world.getStore(PositionDef);
-  const needs = world.getStore(NeedsDef);
-  const brains = world.getStore(BrainDef);
-  const speciesIds = world.getStore(SpeciesIdDef);
-  const memories = world.getStore(MemoryDef);
-  const attributes = world.getStore(AttributesDef);
   const creatures = world.getTag(CreatureTag);
 
   // Precompute spawnable tiles once — passable AND able to reach water — so
@@ -119,17 +121,22 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
     const i = spawnPool[Math.floor(rng() * spawnPool.length)];
     const px = (i % terrain.w) + 0.5;
     const py = ((i / terrain.w) | 0) + 0.5;
-    const id = world.createEntity();
-    positions.set(id, { x: px, y: py });
+    const species = SPECIES[speciesId];
     const n = new Float32Array(NEED_COUNT);
     for (let k = 0; k < NEED_COUNT; k++)
       n[k] = 55 + rng() * (NEEDS_MAX - 55);
-    needs.set(id, n);
-    brains.set(id, { action: Action.Idle, activeNeed: -1, targetX: px, targetY: py, goalTile: -1, sinceEmptyTicks: 0 });
-    speciesIds.set(id, speciesId);
-    memories.set(id, { water: new Set(), food: new Set() });
-    attributes.set(id, sampleAttributes(attrRng, SPECIES[speciesId]));
-    creatures.add(id);
+    const sex = lifeRng() < 0.5 ? Sex.Male : Sex.Female;
+    // Starting ages spread across the lifespan (young-skewed by START_AGE_SKEW)
+    // so breeding starts immediately and the population reads as a live pyramid.
+    const ageYears = species.life.mortalityRareYears * Math.pow(lifeRng(), START_AGE_SKEW);
+    spawnCreature(world, {
+      speciesId,
+      x: px,
+      y: py,
+      needs: n,
+      attributes: sampleAttributes(attrRng, species),
+      life: { sex, birthTick: -yearsToTicks(ageYears), cooldownUntilTick: 0, pregnantUntilTick: -1, pendingOffspring: 0, mateId: -1 },
+    });
   };
 
   for (let i = 0; i < config.humanCount; i++)
@@ -174,8 +181,10 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
   const ctx: SimContext = {
     world,
     rng,
+    lifeRng,
     terrain,
     food,
+    mortality,
     events: [],
     tick: 0,
   };

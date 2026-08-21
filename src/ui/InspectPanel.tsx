@@ -20,6 +20,7 @@ export function InspectPanel() {
   return (
     <div>
       <div class="ls-row">Action: <b>{ACTION_NAMES[info.action] ?? '?'}</b></div>
+      <div class="ls-row">{info.sex} · {info.stage} · <b>{info.ageYears.toFixed(1)}</b> yr{info.pregnant ? ' · pregnant' : ''}</div>
       <div class="ls-row">{`Pos: ${info.x.toFixed(1)}, ${info.y.toFixed(1)}`}</div>
       <NeedBar label="Thirst" value={info.thirst} />
       <NeedBar label="Hunger" value={info.hunger} />

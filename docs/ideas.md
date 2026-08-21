@@ -77,14 +77,32 @@ The per-individual data substrate — declared as data in
 
 ## Life cycle & inheritance
 
-- [ ] **Age stages** — child → adult → elder, visibly different (size).
+Reproduction, aging, and attribute **inheritance** have landed (roadmap step 4):
+sexed proximity two-parent breeding with gestation, Hellin's-law multiples, a
+decoupled aging clock (age in years), and old age as a Gompertz mortality hazard.
+What remains here is the *behavioural* depth on top of that substrate.
+
+- [ ] **Age stages behaviour** — the kid / adult / old stages exist as data
+  (adults breed; render scales size by age), but stages are otherwise inert.
+  Give them teeth: children can't work, elders decline.
 - [ ] **Children need care** — can't work, must be provisioned → families matter.
 - [ ] **Elders** — frail but hold knowledge (boost tech).
+- [ ] **Old-age maluses** — falling energy/fertility with age (the natural home
+  for tapering male breeding and modelling elder frailty), riding the same
+  Gompertz aging curve.
+- [ ] **Richer gene model** — genotype vs. phenotype, dominant/recessive and
+  linked genes, over today's simple blend-plus-mutation of the attribute vectors.
+- [ ] **Litter & clutch reproduction** — the reproduction strategy is a
+  per-species tag; `singleton` (rare multiples via Hellin) is wired, `litter`
+  (many at once) and `clutch` (eggs + incubation) are declared for future animals.
 
 ## Presentation & observation
 
 - [ ] **Chronicle / history log** — record notable events (a chief elected, a war, a great forager dies) as readable stories.
-- [x] **Statistics & graphs** — delivered as the observability panel: population (per species), activity mix by species, deaths by cause, and a live event ticker. (Later: per-group breakdowns, food over time.)
+- [x] **Statistics & graphs** — delivered as the observability panel: population (per species), activity mix by species, deaths by cause (incl. old age), a population pyramid (age × sex) and a per-species statistics readout (both species-filtered), and a live event ticker (incl. births); plus an in-sim year on the toolbar. (Later: per-group breakdowns, food over time.)
+- [ ] **Extinction / population-crash signal** — surface a "last of a species" /
+  crashing-population event so the viewer can *see* a badly-tuned world dying out
+  (an observation, not an intervention — there is deliberately no safeguard).
 - [ ] **Named agents & groups** — so the viewer can follow individuals and tribes.
 - [ ] **God-tools (optional)** — light poke-the-sim powers (drop food, cause drought, bless an agent).
 

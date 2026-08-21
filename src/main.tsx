@@ -7,8 +7,9 @@ import { createMetrics, SAMPLE_TICKS } from './metrics/collector';
 import { clampCamera, fitCamera, screenToWorld } from './render/camera';
 import { renderScene } from './render/render';
 import { buildTerrainCanvas } from './render/terrain-cache';
-import { AttributesDef, BrainDef, MemoryDef, NeedsDef, NeedType, PositionDef, SpeciesIdDef } from './sim/components';
+import { AttributesDef, BrainDef, LifeDef, MemoryDef, NeedsDef, NeedType, PositionDef, Sex, SpeciesIdDef } from './sim/components';
 import { EventType } from './sim/events';
+import { ageInYears, LIFE_STAGE_NAMES, lifeStage } from './sim/life';
 import { createSimulation } from './sim/simulation';
 import { DEFAULT_SETUP, type SetupConfig } from './sim/setup';
 import { SPECIES } from './sim/species';
@@ -21,7 +22,7 @@ const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 24;
 const CLICK_MOVE_THRESHOLD = 4; // px of pointer travel below which a drag counts as a click
 const SELECT_RADIUS_TILES = 2;
-const NEED_NAMES = ['thirst', 'hunger', 'energy'];
+const NEED_NAMES = ['thirst', 'hunger', 'energy', 'old age'];
 const UI_UPDATE_MS = 100; // throttle live HUD signal writes to ~10 Hz
 const HISTORY_SAMPLE_MS = 1000; // cadence for the perf graph's long history ring
 const HISTORY_SAMPLES = 300; // ~5 min of per-second frame-time samples
@@ -84,6 +85,7 @@ export function start(container: HTMLElement): () => void {
       speciesIds: sim.world.getStore(SpeciesIdDef),
       memories: sim.world.getStore(MemoryDef),
       attributes: sim.world.getStore(AttributesDef),
+      lifes: sim.world.getStore(LifeDef),
     };
   }
 
@@ -256,6 +258,13 @@ export function start(container: HTMLElement): () => void {
     if (speed > 0 && !setupOpen.value) {
       const simStart = performance.now();
       acc += dt * speed;
+      // Clamp the backlog to one frame's worth of ticks. Without this, a high
+      // multiplier the CPU can't keep up with banks unbounded time, so dropping
+      // to a lower speed keeps draining the backlog (the sim stays fast for a
+      // while instead of switching immediately).
+      const maxAcc = MAX_TICKS_PER_FRAME * SIM_DT_MS;
+      if (acc > maxAcc)
+        acc = maxAcc;
       let ticks = 0;
       while (acc >= SIM_DT_MS && ticks < MAX_TICKS_PER_FRAME) {
         session.sim.step();
@@ -346,6 +355,10 @@ export function start(container: HTMLElement): () => void {
         const cause = e.need !== undefined && e.need >= 0 ? NEED_NAMES[e.need] : 'unknown';
         pushEvent(e.tick * 1e6 + e.entity, `${name} #${e.entity} died of ${cause}`);
       }
+      else if (e.type === EventType.Born) {
+        const name = SPECIES[e.species ?? 0].name;
+        pushEvent(e.tick * 1e6 + e.entity, `${name} #${e.entity} born`);
+      }
     }
     if (sim.tick % SAMPLE_TICKS === 0) {
       metrics.sample(sim);
@@ -368,15 +381,22 @@ export function start(container: HTMLElement): () => void {
     }
     const mem = session.memories.get(selectedId);
     const attrs = session.attributes.get(selectedId);
+    const life = session.lifes.get(selectedId);
+    const speciesId = session.speciesIds.get(selectedId)!;
+    const ageYears = life ? ageInYears(session.sim.tick, life.birthTick) : 0;
     uiInspect.value = {
       id: selectedId,
-      species: SPECIES[session.speciesIds.get(selectedId)!].name,
+      species: SPECIES[speciesId].name,
       action: b.action,
       thirst: n[NeedType.Thirst],
       hunger: n[NeedType.Hunger],
       energy: n[NeedType.Energy],
       x: p.x,
       y: p.y,
+      ageYears,
+      stage: life ? LIFE_STAGE_NAMES[lifeStage(ageYears, SPECIES[speciesId])] : '?',
+      sex: life ? (life.sex === Sex.Female ? 'Female' : 'Male') : '?',
+      pregnant: life ? life.pregnantUntilTick >= 0 : false,
       knownWater: mem?.water.size ?? 0,
       knownFood: mem?.food.size ?? 0,
       attributes: attrs ? Array.from(attrs) : [],

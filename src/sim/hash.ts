@@ -2,7 +2,7 @@ import type { EcsWorld } from '@pierre/ecs';
 
 import type { FoodLayer } from './food';
 
-import { AttributesDef, BrainDef, NEED_COUNT, NeedsDef, PositionDef } from './components';
+import { AttributesDef, BrainDef, LifeDef, NEED_COUNT, NeedsDef, PositionDef } from './components';
 import { ATTRIBUTE_COUNT } from './traits';
 
 function mix(h: number, v: number): number {
@@ -20,6 +20,7 @@ export function computeStateHash(world: EcsWorld, food?: FoodLayer): number {
   const needs = world.getStore(NeedsDef);
   const positions = world.getStore(PositionDef);
   const attributes = world.getStore(AttributesDef);
+  const lifes = world.getStore(LifeDef);
   const ids = [...brains.keys()].sort((a, b) => a - b);
 
   let h = 0x811C9DC5 | 0;
@@ -38,6 +39,15 @@ export function computeStateHash(world: EcsWorld, food?: FoodLayer): number {
     if (a)
       for (let k = 0; k < ATTRIBUTE_COUNT; k++)
         h = mix(h, a[k]);
+    const life = lifes.get(id);
+    if (life) {
+      h = mix(h, life.sex);
+      h = mix(h, life.birthTick);
+      h = mix(h, life.cooldownUntilTick);
+      h = mix(h, life.pregnantUntilTick);
+      h = mix(h, life.pendingOffspring);
+      h = mix(h, life.mateId);
+    }
   }
 
   if (food) {

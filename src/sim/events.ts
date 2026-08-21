@@ -13,14 +13,23 @@ export const EventType = {
 } as const;
 export type EventTypeId = (typeof EventType)[keyof typeof EventType];
 
+/** Death-cause marker for old age, stored in `SimEvent.need` (past the real
+ * NeedType range 0..2 so it reads as a distinct cause). */
+export const OLD_AGE_CAUSE = 3;
+
 export interface SimEvent {
   type: EventTypeId;
   entity: number;
   tick: number;
   x: number;
   y: number;
-  /** For `died`: the NeedType that ran out. For `ate`/`drank`: the need refilled. */
+  /** For `died`: the cause (a NeedType, or `OLD_AGE_CAUSE`). For `ate`/`drank`:
+   * the need refilled. */
   need?: number;
-  /** Species id of the subject (set on `died`). */
+  /** Species id of the subject (set on `died` / `born`). */
   species?: number;
+  /** Mother of a `born` child. */
+  mother?: number;
+  /** Father of a `born` child. */
+  father?: number;
 }
