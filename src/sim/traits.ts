@@ -134,6 +134,16 @@ export const ATTRIBUTE_COUNT = 6;
 export const ATTRIBUTE_MIN = 1;
 export const ATTRIBUTE_MAX = 100;
 
+/** Display labels, indexed by `AttributeId`. */
+export const ATTRIBUTE_NAMES: readonly string[] = [
+  'Strength',
+  'Agility',
+  'Endurance',
+  'Intelligence',
+  'Focus',
+  'Perception',
+];
+
 // --- Personality ------------------------------------------------------------
 // Bipolar axes: one value in [0,1] per axis, named by its high (1) pole; 0 is the
 // opposite pole. Decisions combine several axes (e.g. hoarding follows Generosity

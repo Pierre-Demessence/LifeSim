@@ -1,3 +1,4 @@
+import { ATTRIBUTE_NAMES } from '../sim/traits';
 import { uiInspect } from './store';
 
 function NeedBar({ label, value }: { label: string; value: number }) {
@@ -24,6 +25,13 @@ export function InspectPanel() {
       <NeedBar label="Hunger" value={info.hunger} />
       <NeedBar label="Energy" value={info.energy} />
       <div class="ls-row">Knows: <b>{info.knownWater}</b> water, <b>{info.knownFood}</b> food</div>
+      {info.attributes.length > 0 && (
+        <div class="ls-attrs">
+          {info.attributes.map((v, i) => (
+            <div class="ls-attr"><span>{ATTRIBUTE_NAMES[i] ?? `#${i}`}</span><b>{v}</b></div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -74,6 +74,13 @@ export const WANDER_RADIUS = 12;
 /** Distance (tiles) at which a target counts as reached. */
 export const ARRIVE_EPS = 0.5;
 
+// --- Attribute effects -----------------------------------------------------
+// A creature's speed is its species speed times an Agility factor that runs
+// linearly from MIN (weakest) to MAX (strongest); the median attribute (~50)
+// lands near 1.0, so average speed is unchanged.
+export const AGILITY_SPEED_MIN = 0.6;
+export const AGILITY_SPEED_MAX = 1.4;
+
 // --- Spatial index ---------------------------------------------------------
 /**
  * Side length (tiles) of a spatial-hash cell. Creature positions are bucketed

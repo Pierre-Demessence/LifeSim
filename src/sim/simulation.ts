@@ -10,15 +10,17 @@ import { makeSeededRng } from '@pierre/ecs/modules/rng';
 import { FrameStats } from '@pierre/ecs/modules/stats';
 
 import { NEEDS_MAX, SPATIAL_CELL_SIZE } from '../config';
-import { Action, BrainDef, CreatureTag, MemoryDef, NEED_COUNT, NeedsDef, PositionDef, SpeciesIdDef } from './components';
+import { Action, AttributesDef, BrainDef, CreatureTag, MemoryDef, NEED_COUNT, NeedsDef, PositionDef, SpeciesIdDef } from './components';
+import { resolveTuning, sampleTrait } from './distribution';
 import { computeWaterFlow } from './flowfield';
 import { createFoodLayer } from './food';
 import { computeStateHash } from './hash';
 import { generateWorld, isPassable, tileIndex } from './map';
 import { DEFAULT_SETUP } from './setup';
 import { ContinuousSpatial } from './spatial';
-import { SpeciesId } from './species';
+import { SPECIES, SpeciesId, type Species } from './species';
 import { SYSTEMS } from './systems';
+import { type AttributeId, ATTRIBUTE_COUNT, ATTRIBUTE_DISTRIBUTION, ATTRIBUTE_MAX, ATTRIBUTE_MIN } from './traits';
 
 export interface SystemTiming {
   name: string;
@@ -56,6 +58,16 @@ export interface Simulation {
   stateHash: () => number;
 }
 
+/** Roll a creature's attributes from its species-tuned bell curve. */
+function sampleAttributes(rng: () => number, species: Species): Uint16Array {
+  const attrs = new Uint16Array(ATTRIBUTE_COUNT);
+  for (let a = 0; a < ATTRIBUTE_COUNT; a++) {
+    const { median, min, max } = resolveTuning(species.attributes[a as AttributeId], ATTRIBUTE_MIN, ATTRIBUTE_MAX);
+    attrs[a] = Math.round(sampleTrait(rng, ATTRIBUTE_DISTRIBUTION, median, min, max));
+  }
+  return attrs;
+}
+
 /**
  * Build a fully-wired, renderer-agnostic simulation. Pure sim (no DOM), so it
  * can be stepped headlessly in tests. Same `config` → identical run.
@@ -67,6 +79,7 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
   world.registerComponent(BrainDef);
   world.registerComponent(SpeciesIdDef);
   world.registerComponent(MemoryDef);
+  world.registerComponent(AttributesDef);
   world.registerTag(CreatureTag);
 
   // Index creature positions so "who is near here?" (click-select now, the
@@ -82,12 +95,16 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
   const food = createFoodLayer(terrain, seed, config.bushFraction);
   // Separate stream from terrain generation so the two stay decorrelated.
   const rng = makeSeededRng((seed + 1) | 0);
+  // A dedicated stream for genetics keeps attribute rolls from shifting the
+  // spawn-position / needs draws (so wiring attributes doesn't reshuffle runs).
+  const attrRng = makeSeededRng((seed + 3) | 0);
 
   const positions = world.getStore(PositionDef);
   const needs = world.getStore(NeedsDef);
   const brains = world.getStore(BrainDef);
   const speciesIds = world.getStore(SpeciesIdDef);
   const memories = world.getStore(MemoryDef);
+  const attributes = world.getStore(AttributesDef);
   const creatures = world.getTag(CreatureTag);
 
   // Precompute spawnable tiles once — passable AND able to reach water — so
@@ -111,6 +128,7 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
     brains.set(id, { action: Action.Idle, activeNeed: -1, targetX: px, targetY: py, goalTile: -1, sinceEmptyTicks: 0 });
     speciesIds.set(id, speciesId);
     memories.set(id, { water: new Set(), food: new Set() });
+    attributes.set(id, sampleAttributes(attrRng, SPECIES[speciesId]));
     creatures.add(id);
   };
 

@@ -7,7 +7,7 @@ import { createMetrics, SAMPLE_TICKS } from './metrics/collector';
 import { clampCamera, fitCamera, screenToWorld } from './render/camera';
 import { renderScene } from './render/render';
 import { buildTerrainCanvas } from './render/terrain-cache';
-import { BrainDef, MemoryDef, NeedsDef, NeedType, PositionDef, SpeciesIdDef } from './sim/components';
+import { AttributesDef, BrainDef, MemoryDef, NeedsDef, NeedType, PositionDef, SpeciesIdDef } from './sim/components';
 import { EventType } from './sim/events';
 import { createSimulation } from './sim/simulation';
 import { DEFAULT_SETUP, type SetupConfig } from './sim/setup';
@@ -83,6 +83,7 @@ export function start(container: HTMLElement): () => void {
       brains: sim.world.getStore(BrainDef),
       speciesIds: sim.world.getStore(SpeciesIdDef),
       memories: sim.world.getStore(MemoryDef),
+      attributes: sim.world.getStore(AttributesDef),
     };
   }
 
@@ -366,6 +367,7 @@ export function start(container: HTMLElement): () => void {
       return;
     }
     const mem = session.memories.get(selectedId);
+    const attrs = session.attributes.get(selectedId);
     uiInspect.value = {
       id: selectedId,
       species: SPECIES[session.speciesIds.get(selectedId)!].name,
@@ -377,6 +379,7 @@ export function start(container: HTMLElement): () => void {
       y: p.y,
       knownWater: mem?.water.size ?? 0,
       knownFood: mem?.food.size ?? 0,
+      attributes: attrs ? Array.from(attrs) : [],
     };
   }
 

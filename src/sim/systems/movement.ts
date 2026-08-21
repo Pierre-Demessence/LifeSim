@@ -6,10 +6,11 @@ import type { Brain } from '../components';
 import type { SimContext } from '../context';
 import type { WorldMap } from '../map';
 
-import { ARRIVE_EPS } from '../../config';
-import { Action, BrainDef, MemoryDef, PositionDef, SpeciesIdDef } from '../components';
+import { AGILITY_SPEED_MAX, AGILITY_SPEED_MIN, ARRIVE_EPS } from '../../config';
+import { Action, AttributesDef, BrainDef, MemoryDef, PositionDef, SpeciesIdDef } from '../components';
 import { adjacentToWater, biomeAt, FORAGEABLE, isPassable, tileIndex } from '../map';
 import { Satisfier, SPECIES } from '../species';
+import { Attribute, ATTRIBUTE_MAX, ATTRIBUTE_MIN } from '../traits';
 import { pickWanderTarget } from './decision';
 
 /**
@@ -27,12 +28,14 @@ export const movementSystem: SchedulableSystem<SimContext> = {
     const positions = ctx.world.getStore(PositionDef);
     const speciesIds = ctx.world.getStore(SpeciesIdDef);
     const memories = ctx.world.getStore(MemoryDef);
+    const attributes = ctx.world.getStore(AttributesDef);
     const { terrain, rng, world, food } = ctx;
 
     for (const [id, b] of brains) {
       const p = positions.get(id)!;
       const species = SPECIES[speciesIds.get(id)!];
-      const speed = species.speed;
+      const attrs = attributes.get(id);
+      const speed = species.speed * agilityFactor(attrs ? attrs[Attribute.Agility] : 50);
 
       if (b.action === Action.Seek) {
         const satisfier = species.needs[b.activeNeed].satisfier;
@@ -107,6 +110,12 @@ export const movementSystem: SchedulableSystem<SimContext> = {
     }
   },
 };
+
+/** Map an Agility value (1..100) to a speed multiplier centered near 1.0. */
+function agilityFactor(agility: number): number {
+  const t = (agility - ATTRIBUTE_MIN) / (ATTRIBUTE_MAX - ATTRIBUTE_MIN);
+  return AGILITY_SPEED_MIN + t * (AGILITY_SPEED_MAX - AGILITY_SPEED_MIN);
+}
 
 /** Step toward the current wander target, re-planning on arrival or when blocked. */
 function wanderStep(

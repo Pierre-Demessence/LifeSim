@@ -83,4 +83,17 @@ export const SpeciesIdDef: ComponentDef<number> = {
   deserialize: raw => raw as number,
 };
 
+/**
+ * Per-creature attribute values (one Uint16 per Attribute slot; see `traits.ts`).
+ * Sampled at spawn from the species-tuned bell curve; read by systems (e.g.
+ * Agility scales movement speed).
+ */
+export type Attributes = Uint16Array;
+
+export const AttributesDef: ComponentDef<Attributes> = {
+  name: 'attributes',
+  serialize: v => v,
+  deserialize: raw => raw as Attributes,
+};
+
 export const CreatureTag: TagDef = { name: 'creature' };

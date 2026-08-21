@@ -16,6 +16,8 @@ export interface InspectInfo {
   knownWater: number;
   /** How many food tiles this creature remembers. */
   knownFood: number;
+  /** Attribute values, indexed by AttributeId (see traits.ts). */
+  attributes: readonly number[];
 }
 
 export interface TickerEntry {

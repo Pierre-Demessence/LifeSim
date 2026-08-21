@@ -144,6 +144,12 @@ field on each `Species` record (e.g. [`species/deer.ts`](../../src/sim/species/d
 drawn at spawn via `sampleTrait` in
 [`distribution.ts`](../../src/sim/distribution.ts).
 
+**Wired (first axis).** `AttributesDef` is allocated per creature and rolled at
+spawn from a decorrelated genetics rng; `Agility` scales movement speed
+([`movement.ts`](../../src/sim/systems/movement.ts)) so fast/slow individuals
+visibly differ, and all six values show in the inspect panel. Attributes are
+folded into the state hash, so the determinism guarantee covers them.
+
 ### 3. Personality (the "why did it do that" payoff)
 
 The highest-emergence axis and the one that most needs a prerequisite. Modelled as
@@ -205,7 +211,7 @@ and gives the population standing variation the moment an axis is enabled.
 
 ## Dependency order (emergence per effort)
 
-1. **Attributes** — cheap, instantly visible through existing speed / forage rate.
+1. **Attributes** — *wired* (Agility scales speed; shown in the inspect panel).
 2. **Capacities** — plug `Sight`/`Moving` into existing systems; first
    "impaired creature struggles" story (body substrate can come later).
 3. **Utility-weighted decisions + Big Five** — the keystone; unlocks the
@@ -232,8 +238,9 @@ Settled:
   actual per-species data (one file each) in
   [`species/`](../../src/sim/species/), sampling maths in
   [`distribution.ts`](../../src/sim/distribution.ts).
-- **No wiring yet.** The first step is to *declare* the data (catalogs, body plans,
-  tuning, sampler); nothing reads it until its system lands.
+- **Wiring: attributes first (done).** `AttributesDef` is allocated + rolled at
+  spawn and read by movement (Agility→speed); the rest of the taxonomy stays
+  declared-only until its system lands.
 
 Open:
 

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import { AttributesDef, SpeciesIdDef } from '../src/sim/components';
 import { EventType } from '../src/sim/events';
 import { DEFAULT_SETUP } from '../src/sim/setup';
 import { createSimulation } from '../src/sim/simulation';
+import { SpeciesId } from '../src/sim/species';
+import { Attribute, ATTRIBUTE_MAX, ATTRIBUTE_MIN } from '../src/sim/traits';
 
 /** Mirror the old positional signature: deerCount defaults to 0. */
 function cfg(seed: number, humanCount: number, bushFraction = DEFAULT_SETUP.bushFraction, deerCount = 0) {
@@ -41,5 +44,25 @@ describe('unified creature model', () => {
         sawDeath = true;
     }
     expect(sawDeath).toBe(true);
+  });
+});
+
+describe('attributes', () => {
+  it('samples every attribute within range and respects species caps', () => {
+    const sim = createSimulation(cfg(1337, 200, 0.02, 200));
+    const attrsStore = sim.world.getStore(AttributesDef);
+    const speciesStore = sim.world.getStore(SpeciesIdDef);
+    let deerSeen = 0;
+    for (const [id, a] of attrsStore) {
+      for (const v of a) {
+        expect(v).toBeGreaterThanOrEqual(ATTRIBUTE_MIN);
+        expect(v).toBeLessThanOrEqual(ATTRIBUTE_MAX);
+      }
+      if (speciesStore.get(id) === SpeciesId.Deer) {
+        deerSeen++;
+        expect(a[Attribute.Intelligence]).toBeLessThanOrEqual(25); // deer cap
+      }
+    }
+    expect(deerSeen).toBeGreaterThan(0);
   });
 });
