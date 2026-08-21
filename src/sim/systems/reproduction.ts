@@ -2,20 +2,20 @@ import type { EntityId } from '@pierre/ecs/entity-id';
 import type { SchedulableSystem } from '@pierre/ecs/scheduler';
 
 import type { SimContext } from '../context';
-import type { Life } from '../components';
+import type { Life, SexId } from '../components';
 import type { Species } from '../species';
 
 import { clamp } from '@pierre/ecs/modules/math';
 
-import { BIRTH_JITTER, INCEST_PARENT_CHILD_AVOID, INCEST_SIBLING_AVOID, MAX_POPULATION, MUTATION_STDDEV, NEEDS_MAX, NEWBORN_NEED_FRACTION, REPRO_CHECK_TICKS, REPRO_RADIUS, REPRO_SURPLUS_FRACTION, TICKS_PER_YEAR } from '../../config';
-import { AttributesDef, CreatureTag, LifeDef, NEED_COUNT, NeedsDef, PositionDef, Sex, SpeciesIdDef } from '../components';
+import { BIRTH_JITTER, BOND_MAX, INCEST_PARENT_CHILD_AVOID, INCEST_SIBLING_AVOID, MAX_POPULATION, MUTATION_STDDEV, NEEDS_MAX, NEWBORN_NEED_FRACTION, PERSONALITY_MUTATION_STDDEV, REPRO_CHECK_TICKS, REPRO_RADIUS, REPRO_SURPLUS_FRACTION, TICKS_PER_YEAR } from '../../config';
+import { AttributesDef, BondsDef, CreatureTag, LifeDef, NEED_COUNT, NeedsDef, PersonalityDef, PositionDef, Sex, SpeciesIdDef } from '../components';
 import { hellinCount, standardNormal } from '../distribution';
 import { EventType } from '../events';
 import { daysToTicks } from '../life';
 import { isPassable } from '../map';
 import { spawnCreature } from '../spawn';
 import { SPECIES } from '../species';
-import { ATTRIBUTE_COUNT, ATTRIBUTE_MAX, ATTRIBUTE_MIN } from '../traits';
+import { ATTRIBUTE_COUNT, ATTRIBUTE_MAX, ATTRIBUTE_MIN, Personality, type PersonalityId, PERSONALITY_COUNT, PERSONALITY_MAX, PERSONALITY_MIN } from '../traits';
 
 /**
  * Sexed, proximity two-parent reproduction with gestation. A well-fed mature
@@ -33,6 +33,9 @@ export const reproductionSystem: SchedulableSystem<SimContext> = {
     const lifes = ctx.world.getStore(LifeDef);
     const speciesIds = ctx.world.getStore(SpeciesIdDef);
     const needsStore = ctx.world.getStore(NeedsDef);
+    const bondsStore = ctx.world.getStore(BondsDef);
+    const persStore = ctx.world.getStore(PersonalityDef);
+    const positions = ctx.world.getStore(PositionDef);
     const creatures = ctx.world.getTag(CreatureTag);
 
     // Snapshot the ids: births below add to the life store, and a live iterator
@@ -63,17 +66,66 @@ export const reproductionSystem: SchedulableSystem<SimContext> = {
       if (!fertileFemale(life, ageYears, species, ctx.tick, needsStore.get(id)!))
         continue;
 
-      const mate = findMate(ctx, id, sid, species);
-      if (mate < 0)
-        continue;
-      // Graded close-kin avoidance: a related pair may skip breeding this attempt.
-      const avoid = kinAvoidance(life, lifes.get(mate)!, id, mate);
-      if (avoid > 0 && ctx.lifeRng() < avoid)
-        continue;
+      // Prune bonds whose partner has died; a fresh loss starts grieving (which
+      // blocks forming a *new* bond, not re-mating with a surviving partner).
+      const bonds = bondsStore.get(id)!;
+      let livingBond = false;
+      let lostOne = false;
+      for (const bId of [...bonds]) {
+        if (lifes.get(bId))
+          livingBond = true;
+        else {
+          bonds.delete(bId);
+          lostOne = true;
+        }
+      }
+      if (lostOne && ctx.tick >= life.grievingUntilTick)
+        life.grievingUntilTick = ctx.tick + daysToTicks(species.repro.grievingDays ?? 0);
+
+      // Prefer re-mating with a reachable existing partner (any Fidelity).
+      let mate = findBondedMate(ctx, id, sid, species, bonds);
+      let newBond = false;
+      if (mate < 0) {
+        // No partner in reach: forming a *new* bond is gated by grief + Fidelity.
+        if (ctx.tick < life.grievingUntilTick)
+          continue;
+        const pers = persStore.get(id)!;
+        if (livingBond) {
+          // She already has a partner elsewhere; the faithful wait for him.
+          const fidelity = effectiveTrait(pers, Personality.Fidelity, species, life.sex);
+          if (ctx.lifeRng() < fidelity)
+            continue;
+        }
+        const cand = findMate(ctx, id, sid, species);
+        if (cand < 0)
+          continue;
+        // Possessiveness: reject a male already bonded to someone else. Either a
+        // possessive female or a faithful taken male can veto (noisy-OR).
+        if (isBondedToAnother(bondsStore.get(cand)!, id, lifes)) {
+          const candLife = lifes.get(cand)!;
+          const possessiveness = effectiveTrait(pers, Personality.Possessiveness, species, life.sex);
+          const candFidelity = effectiveTrait(persStore.get(cand)!, Personality.Fidelity, species, candLife.sex);
+          const reject = possessiveness + candFidelity - possessiveness * candFidelity;
+          if (ctx.lifeRng() < reject)
+            continue;
+        }
+        // Graded close-kin avoidance: a related pair may skip breeding this attempt.
+        const avoid = kinAvoidance(life, lifes.get(cand)!, id, cand);
+        if (avoid > 0 && ctx.lifeRng() < avoid)
+          continue;
+        mate = cand;
+        newBond = true;
+      }
 
       life.pregnantUntilTick = ctx.tick + daysToTicks(species.repro.gestationDays);
       life.pendingOffspring = hellinCount(ctx.lifeRng, species.repro.twinRate);
       life.mateId = mate;
+      if (newBond) {
+        addBond(bonds, mate);
+        addBond(bondsStore.get(mate)!, id);
+        const p = positions.get(id)!;
+        ctx.events.push({ type: EventType.Bonded, entity: id, tick: ctx.tick, x: p.x, y: p.y, partner: mate });
+      }
     }
   },
 };
@@ -146,14 +198,80 @@ function findMate(ctx: SimContext, femaleId: EntityId, sid: number, species: Spe
   return mate;
 }
 
+/** Nearest reachable eligible partner from the creature's bond set, or -1;
+ * ties broken by lower id. Lets an established (or harem) partner be preferred
+ * over forming a new bond. */
+function findBondedMate(ctx: SimContext, femaleId: EntityId, sid: number, species: Species, bonds: Set<number>): number {
+  const positions = ctx.world.getStore(PositionDef);
+  const speciesIds = ctx.world.getStore(SpeciesIdDef);
+  const lifes = ctx.world.getStore(LifeDef);
+  const needsStore = ctx.world.getStore(NeedsDef);
+  const p = positions.get(femaleId)!;
+  const r2 = REPRO_RADIUS * REPRO_RADIUS;
+  let mate = -1;
+  let bestD = Infinity;
+  for (const otherId of bonds) {
+    const ol = lifes.get(otherId);
+    if (!ol || ol.sex !== Sex.Male || speciesIds.get(otherId) !== sid)
+      continue;
+    const oAge = (ctx.tick - ol.birthTick) / TICKS_PER_YEAR;
+    if (oAge < species.repro.maturityYears)
+      continue;
+    if (!wellFed(needsStore.get(otherId)!, species))
+      continue;
+    const op = positions.get(otherId)!;
+    const dx = op.x - p.x;
+    const dy = op.y - p.y;
+    const d = dx * dx + dy * dy;
+    if (d > r2)
+      continue;
+    if (d < bestD || (d === bestD && otherId < mate)) {
+      bestD = d;
+      mate = otherId;
+    }
+  }
+  return mate;
+}
+
+/** True if this bond set holds a living partner other than `exceptId`. */
+function isBondedToAnother(bonds: Set<number>, exceptId: EntityId, lifes: { get(id: number): Life | undefined }): boolean {
+  for (const bId of bonds) {
+    if (bId !== exceptId && lifes.get(bId))
+      return true;
+  }
+  return false;
+}
+
+/** Record a partner, evicting the oldest bond once past BOND_MAX. */
+function addBond(bonds: Set<number>, partnerId: EntityId): void {
+  if (bonds.has(partnerId))
+    return;
+  if (bonds.size >= BOND_MAX) {
+    const oldest = bonds.values().next().value;
+    if (oldest !== undefined)
+      bonds.delete(oldest);
+  }
+  bonds.add(partnerId);
+}
+
+/** A personality axis value shifted by the species' per-sex bias, clamped to
+ * [0,1]. The stored gene stays sex-neutral; this is the sex-expressed reading. */
+function effectiveTrait(pers: Float32Array, axis: PersonalityId, species: Species, sex: SexId): number {
+  const bias = species.personalitySexBias?.[sex]?.[axis] ?? 0;
+  return clamp(pers[axis] + bias, PERSONALITY_MIN, PERSONALITY_MAX);
+}
+
 /** Bear the pending offspring near the mother, then start her cooldown. */
 function giveBirth(ctx: SimContext, motherId: EntityId, life: Life, sid: number, species: Species): void {
   const positions = ctx.world.getStore(PositionDef);
   const attrs = ctx.world.getStore(AttributesDef);
+  const pers = ctx.world.getStore(PersonalityDef);
   const mp = positions.get(motherId) as { x: number; y: number };
   const motherAttrs = attrs.get(motherId) as Uint16Array;
+  const motherPers = pers.get(motherId) as Float32Array;
   // Father may have died while she was pregnant; fall back to a single parent.
   const fatherAttrs = (attrs.get(life.mateId) as Uint16Array | undefined) ?? motherAttrs;
+  const fatherPers = (pers.get(life.mateId) as Float32Array | undefined) ?? motherPers;
 
   for (let k = 0; k < life.pendingOffspring; k++) {
     let bx = mp.x + (ctx.lifeRng() * 2 - 1) * BIRTH_JITTER;
@@ -163,6 +281,7 @@ function giveBirth(ctx: SimContext, motherId: EntityId, life: Life, sid: number,
       by = mp.y;
     }
     const childAttrs = inherit(ctx.lifeRng, motherAttrs, fatherAttrs);
+    const childPers = inheritPersonality(ctx.lifeRng, motherPers, fatherPers);
     const sex = ctx.lifeRng() < 0.5 ? Sex.Male : Sex.Female;
     const n = new Float32Array(NEED_COUNT).fill(NEWBORN_NEED_FRACTION * NEEDS_MAX);
     const childId = spawnCreature(ctx.world, {
@@ -171,7 +290,8 @@ function giveBirth(ctx: SimContext, motherId: EntityId, life: Life, sid: number,
       y: by,
       needs: n,
       attributes: childAttrs,
-      life: { sex, birthTick: ctx.tick, cooldownUntilTick: 0, pregnantUntilTick: -1, pendingOffspring: 0, mateId: -1, motherId, fatherId: life.mateId },
+      personality: childPers,
+      life: { sex, birthTick: ctx.tick, cooldownUntilTick: 0, pregnantUntilTick: -1, pendingOffspring: 0, mateId: -1, motherId, fatherId: life.mateId, grievingUntilTick: -1 },
     });
     ctx.events.push({ type: EventType.Born, entity: childId, tick: ctx.tick, x: bx, y: by, species: sid, mother: motherId, father: life.mateId });
   }
@@ -188,6 +308,16 @@ function inherit(rng: () => number, mother: Uint16Array, father: Uint16Array): U
   for (let a = 0; a < ATTRIBUTE_COUNT; a++) {
     const blend = (mother[a] + father[a]) / 2 + standardNormal(rng) * MUTATION_STDDEV;
     child[a] = Math.round(clamp(blend, ATTRIBUTE_MIN, ATTRIBUTE_MAX));
+  }
+  return child;
+}
+
+/** Child personality = parents' blend + a small seeded mutation, clamped to [0,1]. */
+function inheritPersonality(rng: () => number, mother: Float32Array, father: Float32Array): Float32Array {
+  const child = new Float32Array(PERSONALITY_COUNT);
+  for (let a = 0; a < PERSONALITY_COUNT; a++) {
+    const blend = (mother[a] + father[a]) / 2 + standardNormal(rng) * PERSONALITY_MUTATION_STDDEV;
+    child[a] = clamp(blend, PERSONALITY_MIN, PERSONALITY_MAX);
   }
   return child;
 }

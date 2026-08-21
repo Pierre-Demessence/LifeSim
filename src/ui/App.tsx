@@ -4,7 +4,7 @@ import type { SetupConfig } from '../sim/setup';
 import type { Simulation } from '../sim/simulation';
 
 import { Window, WindowLayer } from '../winkit';
-import { ActivityChart, DeathsChart, PopulationChart, PyramidChart } from './Charts';
+import { ActivityChart, DeathsChart, PersonalityChart, PopulationChart, PyramidChart } from './Charts';
 import { EventTicker } from './EventTicker';
 import { GenealogyPanel } from './GenealogyPanel';
 import { InspectPanel } from './InspectPanel';
@@ -86,6 +86,17 @@ export function App({ sim, metrics, genealogy, onSetSpeed, onStart, onNewSimulat
           onClose={() => setPanel('stats', false)}
         >
           <StatsPanel sim={sim} metrics={metrics} />
+        </Window>
+        <Window
+          title="Personality"
+          open={open.personality}
+          persistKey="lifesim.win.personality"
+          storage={windowLayoutStorage}
+          defaultPosition={{ x: 816, y: 380 }}
+          defaultSize={{ w: 360, h: 260 }}
+          onClose={() => setPanel('personality', false)}
+        >
+          <PersonalityChart metrics={metrics} />
         </Window>
         <Window
           title="Genealogy"

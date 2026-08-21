@@ -158,7 +158,7 @@ The highest-emergence axis and the one that most needs a prerequisite. Modelled 
 Big-Five-plus-Values split into one flat, directly-readable set — Big Five stays
 the academic backing; the sim reads named axes.
 
-**Axes (exact starter list, 7).** Both poles are behaviourally meaningful.
+**Axes (starter list, 9).** Both poles are behaviourally meaningful.
 
 | Axis (0 ↔ 1) | Nudges |
 | --- | --- |
@@ -169,6 +169,8 @@ the academic backing; the sim reads named axes.
 | Callous ↔ Empathetic | ignore vs. help others in need |
 | Solitary ↔ Social | wander alone vs. seek company |
 | Cautious ↔ Curious | stay safe vs. explore the unknown |
+| Promiscuous ↔ Faithful (`Fidelity`) | seek partners beyond a current bond? **(wired)** |
+| Sharing ↔ Possessive (`Possessiveness`) | accept a mate already bonded to another? **(wired)** |
 
 **Decisions combine several axes** — this is the point. Hoard amount is a function
 of Greed alone (*"I want barely enough vs. a lot"*); **stealing** needs Greed
@@ -181,15 +183,21 @@ panel.
 Today [`decision.ts`](../../src/sim/systems/decision.ts) is hard need-priority —
 personality does nothing there. The keystone work is turning decisions into
 "score several options, pick the best," after which these axes become the tilts
-that produce explainable behaviour.
+that produce explainable behaviour. **Exception (already wired):** `Fidelity` and
+`Possessiveness` feed a *local* probabilistic choice in reproduction (mate
+selection), which needs no utility-decision refactor — see
+[pair-bonds-and-fidelity](../plans/pair-bonds-and-fidelity.md).
 
 **Scale & distribution.** Each axis is `0..1`, drawn from the same bell-curve
 sampler as attributes but with its own knob set (`PERSONALITY_DISTRIBUTION`) and
-optional per-species median/caps (the `personality` field on each `Species`
-record, neutral for now).
+optional per-species median/caps plus an additive **per-sex** phenotype offset
+(`personality` / `personalitySexBias` on each `Species` record; humans lean
+faithful with a mild asymmetry, deer promiscuous).
 
-**Representation:** `personality: Float32Array` (length 7), inherited (parent blend
-+ `ctx.rng` mutation).
+**Representation:** `personality: Float32Array` (length 9), sampled at spawn on a
+dedicated rng stream and **inherited** (parent blend + mutation on the life rng).
+`Fidelity`/`Possessiveness` are the first two axes read by a system; the rest stay
+declared-until-read.
 
 ### 4. Skills / aptitudes
 

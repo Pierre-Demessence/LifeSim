@@ -96,6 +96,35 @@ export const AttributesDef: ComponentDef<Attributes> = {
   deserialize: raw => raw as Attributes,
 };
 
+/**
+ * Per-creature personality axis values (one Float32 in [0,1] per Personality
+ * axis; see `traits.ts`). Sampled at spawn from the species-tuned bell curve and
+ * inherited (parent blend + mutation); read by reproduction (Fidelity /
+ * Possessiveness) and future decision tilts.
+ */
+export type Personalities = Float32Array;
+
+export const PersonalityDef: ComponentDef<Personalities> = {
+  name: 'personality',
+  serialize: v => v,
+  deserialize: raw => raw as Personalities,
+};
+
+/**
+ * Persistent mate bonds: the ids of partners a creature has paired with, kept
+ * past birth (unlike `Life.mateId`, which is only the current pregnancy's
+ * father). Capped (see `BOND_MAX`); reproduction prefers a reachable bonded
+ * partner and cohesion steers toward one's last-known position. Insertion order
+ * is stable, so eviction (oldest-first) and the state hash stay deterministic.
+ */
+export type Bonds = Set<number>;
+
+export const BondsDef: ComponentDef<Bonds> = {
+  name: 'bonds',
+  serialize: v => v,
+  deserialize: raw => raw as Bonds,
+};
+
 /** Biological sex — decides pairing (a birth needs one of each). */
 export const Sex = {
   Male: 0,
@@ -124,6 +153,9 @@ export interface Life {
   /** Parents, or -1 for a founder — read by reproduction to avoid close-kin mating. */
   motherId: number;
   fatherId: number;
+  /** Earliest tick this creature will form a *new* bond after a partner died,
+   * or -1 when not grieving. Suppresses new bonds, not re-mating with survivors. */
+  grievingUntilTick: number;
 }
 
 export const LifeDef: ComponentDef<Life> = {

@@ -1,4 +1,5 @@
 import { NEED_COUNT } from '../components';
+import type { SexId } from '../components';
 import { type AttributeId, type BodyPlan, PartType, type PersonalityId, type TraitTuning } from '../traits';
 
 /**
@@ -47,6 +48,9 @@ export interface ReproConfig {
   readonly gestationDays: number;
   /** Post-birth cooldown in days before the mother can conceive again. */
   readonly cooldownDays: number;
+  /** Days a creature grieves a dead partner before forming a *new* bond (0 =
+   * re-pairs immediately). */
+  readonly grievingDays?: number;
 }
 
 export interface LifeConfig {
@@ -81,6 +85,10 @@ export interface Species {
   readonly attributes: Partial<Record<AttributeId, TraitTuning>>;
   /** Per-personality-axis median/cap overrides; unset axes stay neutral. */
   readonly personality: Partial<Record<PersonalityId, TraitTuning>>;
+  /** Additive per-sex offset applied to a personality axis when a system reads
+   * it (e.g. a lower male Fidelity). Heritable value stays sex-neutral; this is
+   * the sex-expressed phenotype, so the asymmetry holds across generations. */
+  readonly personalitySexBias?: Partial<Record<SexId, Partial<Record<PersonalityId, number>>>>;
   /** How and how often it reproduces. */
   readonly repro: ReproConfig;
   /** Aging thresholds and old-age mortality curve. */

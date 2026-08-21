@@ -165,6 +165,9 @@ export const REPRO_SURPLUS_FRACTION = 0.6;
 export const NEWBORN_NEED_FRACTION = 0.7;
 /** Std-dev (attribute points) of the mutation added to the parent blend. */
 export const MUTATION_STDDEV = 4;
+/** Std-dev (on the 0..1 personality scale) of the mutation added to the parent
+ * blend when a child inherits personality. */
+export const PERSONALITY_MUTATION_STDDEV = 0.04;
 /** Offspring spawn within this many tiles of the mother. */
 export const BIRTH_JITTER = 0.5;
 /** Skew exponent for starting-population ages: age = rareAge · rng^skew. 1 =
@@ -183,3 +186,8 @@ export const MAX_POPULATION = 20000;
 export const INCEST_PARENT_CHILD_AVOID = 0.98;
 /** Reject probability when the pair are siblings (share a parent). */
 export const INCEST_SIBLING_AVOID = 0.85;
+
+// --- Life-cycle: pair bonds ------------------------------------------------
+/** Max persistent partners a creature tracks; adding beyond this evicts the
+ * oldest bond. Small: most creatures hold 0–2, a harem holder a few more. */
+export const BOND_MAX = 6;

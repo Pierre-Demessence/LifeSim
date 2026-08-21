@@ -15,7 +15,8 @@ import {
   THIRST_SEEK,
   WANDER_RADIUS,
 } from '../../config';
-import { PartType } from '../traits';
+import { Sex } from '../components';
+import { PartType, Personality } from '../traits';
 import { CORE_PLAN, needs, Satisfier, type Species, SpeciesId } from './shared';
 
 export const HUMAN: Species = {
@@ -35,7 +36,17 @@ export const HUMAN: Species = {
   ]),
   bodyPlan: [...CORE_PLAN, { part: PartType.Arm, count: 2 }, { part: PartType.Leg, count: 2 }],
   attributes: {},
-  personality: {},
+  // Humans lean faithful (stable pairs → legible family trees) but the spread
+  // still yields the promiscuous minority. A mild sex asymmetry lets polygyny
+  // emerge more readily than polyandry without hardcoding it.
+  personality: {
+    [Personality.Fidelity]: { median: 0.7 },
+    [Personality.Possessiveness]: { median: 0.6 },
+  },
+  personalitySexBias: {
+    [Sex.Male]: { [Personality.Fidelity]: -0.15 },
+    [Sex.Female]: { [Personality.Possessiveness]: -0.15 },
+  },
   repro: {
     strategy: 'singleton',
     twinRate: 0.03,
@@ -43,6 +54,7 @@ export const HUMAN: Species = {
     menopauseYears: 50,
     gestationDays: 270,
     cooldownDays: 730,
+    grievingDays: 365,
   },
   life: {
     oldStageYears: 55,

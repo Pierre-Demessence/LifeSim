@@ -162,6 +162,7 @@ describe('consanguinity', () => {
     mateId: -1,
     motherId,
     fatherId,
+    grievingUntilTick: -1,
   });
 
   it('flags parent/child and siblings, but not founders or unrelated pairs', () => {

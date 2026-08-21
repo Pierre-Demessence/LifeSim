@@ -9,12 +9,18 @@ import { useEffect, useRef } from 'preact/hooks';
 
 import { ACTIVITY_LABELS } from '../metrics/collector';
 import { SPECIES } from '../sim/species';
+import { PERSONALITY_COUNT, PERSONALITY_NAMES } from '../sim/traits';
 import { uiSampleVersion, uiSelectedSpecies } from './store';
 
 const ACTIVITY_COLORS = ['#4a90d9', '#6fbf4f', '#e8c15a', '#c9b98a', '#8a949e'];
 export const CAUSE_LABELS = ['Thirst', 'Hunger', 'Energy', 'Old age'];
 const CAUSE_COLORS = ['#4a90d9', '#6fbf4f', '#e8c15a', '#9b8cc4'];
 const PYRAMID_COLORS = { male: '#4a90d9', female: '#d96a90' };
+// One colour per personality axis (indexed by PersonalityId).
+const PERSONALITY_COLORS = ['#8a949e', '#6fbf4f', '#e8c15a', '#c9905a', '#5cc8a0', '#4a90d9', '#b06fd9', '#d96a90', '#d94a4a'];
+// The first system-read axes (Fidelity=7, Possessiveness=8) show by default; the
+// rest are declared-but-unread, so they start hidden (toggle via the legend).
+const PERSONALITY_DEFAULT_SHOWN = 7;
 
 const BASE_OPTS: ChartConfiguration['options'] = {
   animation: false,
@@ -96,6 +102,47 @@ export function PopulationChart({ metrics }: { metrics: Metrics }) {
     },
   );
   return <ChartBody canvasRef={ref} />;
+}
+
+export function PersonalityChart({ metrics }: { metrics: Metrics }) {
+  const species = uiSelectedSpecies.value;
+  const ref = useChart(
+    () => ({
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: PERSONALITY_NAMES.map((name, a) => ({
+          label: name,
+          data: [],
+          borderColor: PERSONALITY_COLORS[a],
+          backgroundColor: PERSONALITY_COLORS[a],
+          borderWidth: 1.2,
+          pointRadius: 0,
+          tension: 0.25,
+          hidden: a < PERSONALITY_DEFAULT_SHOWN,
+        })),
+      },
+      // Personality axes are 0..1, so pin the y-axis to that range.
+      options: { ...BASE_OPTS, scales: { ...BASE_OPTS!.scales, y: { ...BASE_OPTS!.scales!.y, min: 0, max: 1 } } },
+    }),
+    (c) => {
+      c.data.labels = metrics.labels.slice();
+      const series = metrics.personalityMean[uiSelectedSpecies.value] ?? [];
+      for (let a = 0; a < PERSONALITY_COUNT; a++) {
+        const ds = c.data.datasets[a];
+        if (ds)
+          ds.data = (series[a] ?? []).slice();
+      }
+      c.update('none');
+    },
+    species,
+  );
+  return (
+    <div class="ls-panel-col">
+      <SpeciesSelect />
+      <ChartBody canvasRef={ref} />
+    </div>
+  );
 }
 
 export function ActivityChart({ sim, metrics }: { sim: Simulation; metrics: Metrics }) {

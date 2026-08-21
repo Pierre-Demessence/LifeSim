@@ -2,8 +2,8 @@ import type { EcsWorld } from '@pierre/ecs';
 
 import type { FoodLayer } from './food';
 
-import { AttributesDef, BrainDef, LifeDef, NEED_COUNT, NeedsDef, PositionDef } from './components';
-import { ATTRIBUTE_COUNT } from './traits';
+import { AttributesDef, BondsDef, BrainDef, LifeDef, NEED_COUNT, NeedsDef, PersonalityDef, PositionDef } from './components';
+import { ATTRIBUTE_COUNT, PERSONALITY_COUNT } from './traits';
 
 function mix(h: number, v: number): number {
   h ^= v | 0;
@@ -20,6 +20,8 @@ export function computeStateHash(world: EcsWorld, food?: FoodLayer): number {
   const needs = world.getStore(NeedsDef);
   const positions = world.getStore(PositionDef);
   const attributes = world.getStore(AttributesDef);
+  const personalities = world.getStore(PersonalityDef);
+  const bonds = world.getStore(BondsDef);
   const lifes = world.getStore(LifeDef);
   const ids = [...brains.keys()].sort((a, b) => a - b);
 
@@ -39,6 +41,10 @@ export function computeStateHash(world: EcsWorld, food?: FoodLayer): number {
     if (a)
       for (let k = 0; k < ATTRIBUTE_COUNT; k++)
         h = mix(h, a[k]);
+    const pers = personalities.get(id);
+    if (pers)
+      for (let k = 0; k < PERSONALITY_COUNT; k++)
+        h = mix(h, Math.round(pers[k] * 100));
     const life = lifes.get(id);
     if (life) {
       h = mix(h, life.sex);
@@ -49,7 +55,12 @@ export function computeStateHash(world: EcsWorld, food?: FoodLayer): number {
       h = mix(h, life.mateId);
       h = mix(h, life.motherId);
       h = mix(h, life.fatherId);
+      h = mix(h, life.grievingUntilTick);
     }
+    const bond = bonds.get(id);
+    if (bond && bond.size > 0)
+      for (const partnerId of [...bond].sort((x, y) => x - y))
+        h = mix(h, partnerId);
   }
 
   if (food) {

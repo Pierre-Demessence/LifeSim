@@ -1,10 +1,11 @@
 import type { SimEvent } from '../sim/events';
 import type { Simulation } from '../sim/simulation';
 
-import { Action, BrainDef, LifeDef, NEED_COUNT, Sex, SpeciesIdDef } from '../sim/components';
+import { Action, BrainDef, LifeDef, NEED_COUNT, PersonalityDef, Sex, SpeciesIdDef } from '../sim/components';
 import { EventType } from '../sim/events';
 import { ageInYears } from '../sim/life';
 import { SPECIES } from '../sim/species';
+import { PERSONALITY_COUNT } from '../sim/traits';
 
 /** Sample the time-series once every this many ticks (10 = 1/sim-second). */
 export const SAMPLE_TICKS = 10;
@@ -59,6 +60,8 @@ export interface Metrics {
   readonly population: number[][];
   /** Deaths per sample interval: `deaths[species][cause][sample]`. */
   readonly deaths: number[][][];
+  /** Mean personality over time: `personalityMean[species][axis][sample]`. */
+  readonly personalityMean: number[][][];
   /** Append the current population + accumulated deaths to the time-series. */
   sample: (sim: Simulation) => void;
   /** Tally `died` / `born` events since the last sample. */
@@ -85,6 +88,9 @@ export function createMetrics(): Metrics {
   const deathAccum = SPECIES.map(() => Array.from({ length: CAUSE_COUNT }, () => 0));
   const deathTotals = SPECIES.map(() => Array.from({ length: CAUSE_COUNT }, () => 0));
   const birthTotals = SPECIES.map(() => 0);
+  // Population-mean personality per axis over time — shows selection drift
+  // (e.g. faithful creatures dying out leaving the promiscuous).
+  const personalityMean = SPECIES.map(() => Array.from({ length: PERSONALITY_COUNT }, () => [] as number[]));
 
   const trim = (arr: number[]): void => {
     if (arr.length > HISTORY)
@@ -95,6 +101,7 @@ export function createMetrics(): Metrics {
     labels,
     population,
     deaths,
+    personalityMean,
     sample(sim) {
       labels.push(sim.tick);
       trim(labels);
@@ -109,6 +116,22 @@ export function createMetrics(): Metrics {
           deaths[s][c].push(deathAccum[s][c]);
           trim(deaths[s][c]);
           deathAccum[s][c] = 0;
+        }
+      }
+      // Mean personality per axis per species (0 when a species is empty).
+      const persStore = sim.world.getStore(PersonalityDef);
+      const persSum = SPECIES.map(() => new Float64Array(PERSONALITY_COUNT));
+      for (const [id, vec] of persStore) {
+        const s = speciesIds.get(id);
+        if (s === undefined)
+          continue;
+        for (let a = 0; a < PERSONALITY_COUNT; a++)
+          persSum[s][a] += vec[a];
+      }
+      for (let s = 0; s < speciesCount; s++) {
+        for (let a = 0; a < PERSONALITY_COUNT; a++) {
+          personalityMean[s][a].push(counts[s] > 0 ? persSum[s][a] / counts[s] : 0);
+          trim(personalityMean[s][a]);
         }
       }
     },

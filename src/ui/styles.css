@@ -83,6 +83,24 @@
   font-variant-numeric: tabular-nums;
 }
 
+.ls-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #6fb3e0;
+  cursor: pointer;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.ls-link:hover {
+  text-decoration: underline;
+}
+
+.ls-dead {
+  color: #e05252;
+}
+
 .ls-need {
   display: flex;
   align-items: center;

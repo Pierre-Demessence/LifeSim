@@ -1,7 +1,7 @@
 import type { SexId } from '../sim/components';
 import type { Simulation } from '../sim/simulation';
 
-import { AttributesDef, LifeDef, SpeciesIdDef } from '../sim/components';
+import { AttributesDef, LifeDef, PersonalityDef, SpeciesIdDef } from '../sim/components';
 import { EventType } from '../sim/events';
 
 /** A persistent record of one creature — kept after death so lineage survives. */
@@ -15,6 +15,8 @@ export interface Person {
   fatherId: number;
   /** Attributes copied at birth (fixed for life). */
   attributes: number[];
+  /** Personality copied at birth (fixed for life). */
+  personality: number[];
   /** -1 while alive. */
   deathTick: number;
   /** Death cause (NeedType or OLD_AGE_CAUSE), -1 while alive. */
@@ -44,6 +46,7 @@ export function createGenealogy(): Genealogy {
   const add = (sim: Simulation, id: number, motherId: number, fatherId: number): Person => {
     const life = sim.world.getStore(LifeDef).get(id);
     const attrs = sim.world.getStore(AttributesDef).get(id);
+    const pers = sim.world.getStore(PersonalityDef).get(id);
     const person: Person = {
       id,
       species: sim.world.getStore(SpeciesIdDef).get(id) ?? 0,
@@ -52,6 +55,7 @@ export function createGenealogy(): Genealogy {
       motherId,
       fatherId,
       attributes: attrs ? Array.from(attrs) : [],
+      personality: pers ? Array.from(pers) : [],
       deathTick: -1,
       deathCause: -1,
       childrenIds: [],

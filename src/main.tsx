@@ -2,13 +2,13 @@ import { render } from 'preact';
 
 import { FrameStats } from '@pierre/ecs/modules/stats';
 
-import { HITCH_BUDGET_MULTIPLE, MAX_TICKS_PER_FRAME, SIM_DT_MS } from './config';
+import { HITCH_BUDGET_MULTIPLE, MAX_TICKS_PER_FRAME, SIM_DT_MS, TICKS_PER_YEAR } from './config';
 import { createMetrics, SAMPLE_TICKS } from './metrics/collector';
 import { createGenealogy } from './metrics/genealogy';
 import { clampCamera, fitCamera, screenToWorld } from './render/camera';
 import { renderScene } from './render/render';
 import { buildTerrainCanvas } from './render/terrain-cache';
-import { AttributesDef, BrainDef, LifeDef, MemoryDef, NeedsDef, NeedType, PositionDef, Sex, SpeciesIdDef } from './sim/components';
+import { AttributesDef, BondsDef, BrainDef, LifeDef, MemoryDef, NeedsDef, NeedType, PersonalityDef, PositionDef, Sex, SpeciesIdDef } from './sim/components';
 import { EventType } from './sim/events';
 import { ageInYears, LIFE_STAGE_NAMES, lifeStage } from './sim/life';
 import { createSimulation } from './sim/simulation';
@@ -89,6 +89,8 @@ export function start(container: HTMLElement): () => void {
       speciesIds: sim.world.getStore(SpeciesIdDef),
       memories: sim.world.getStore(MemoryDef),
       attributes: sim.world.getStore(AttributesDef),
+      personality: sim.world.getStore(PersonalityDef),
+      bonds: sim.world.getStore(BondsDef),
       lifes: sim.world.getStore(LifeDef),
     };
   }
@@ -218,10 +220,13 @@ export function start(container: HTMLElement): () => void {
         best = id;
       }
     }
-    selectedId = best;
     if (best !== null) {
       setPanel('inspect', true);
       uiGenealogyFocus.value = best;
+    }
+    else {
+      // Clicking empty space deselects everything (inspect + tree + highlight).
+      uiGenealogyFocus.value = -1;
     }
     refreshInspect();
   }
@@ -368,6 +373,9 @@ export function start(container: HTMLElement): () => void {
         const name = SPECIES[e.species ?? 0].name;
         pushEvent(e.tick * 1e6 + e.entity, `${name} #${e.entity} born`);
       }
+      else if (e.type === EventType.Bonded && e.partner !== undefined) {
+        pushEvent(e.tick * 1e6 + e.entity, `#${e.entity} bonded with #${e.partner}`);
+      }
     }
     if (sim.tick % SAMPLE_TICKS === 0) {
       metrics.sample(sim);
@@ -375,40 +383,87 @@ export function start(container: HTMLElement): () => void {
     }
   }
 
+  // The focused creature is whatever the app points at — set by a world click OR
+  // a click in the genealogy tree (which may be a dead ancestor). Live creatures
+  // read from the sim; the dead fall back to the genealogy record.
   function refreshInspect(): void {
-    if (selectedId === null) {
-      uiInspect.value = null;
-      return;
-    }
-    const p = session.positions.get(selectedId);
-    const n = session.needs.get(selectedId);
-    const b = session.brains.get(selectedId);
-    if (!p || !n || !b) {
+    const id = uiGenealogyFocus.value;
+    if (id < 0) {
       selectedId = null;
       uiInspect.value = null;
       return;
     }
-    const mem = session.memories.get(selectedId);
-    const attrs = session.attributes.get(selectedId);
-    const life = session.lifes.get(selectedId);
-    const speciesId = session.speciesIds.get(selectedId)!;
-    const ageYears = life ? ageInYears(session.sim.tick, life.birthTick) : 0;
+    const p = session.positions.get(id);
+    const n = session.needs.get(id);
+    const b = session.brains.get(id);
+    const life = session.lifes.get(id);
+    if (p && n && b && life) {
+      // Alive: full readout from live sim state.
+      selectedId = id; // highlight it in the world
+      const mem = session.memories.get(id);
+      const attrs = session.attributes.get(id);
+      const pers = session.personality.get(id);
+      const bond = session.bonds.get(id);
+      const speciesId = session.speciesIds.get(id)!;
+      const ageYears = ageInYears(session.sim.tick, life.birthTick);
+      uiInspect.value = {
+        id,
+        species: SPECIES[speciesId].name,
+        sex: life.sex === Sex.Female ? 'Female' : 'Male',
+        alive: true,
+        ageYears,
+        attributes: attrs ? Array.from(attrs) : [],
+        personality: pers ? Array.from(pers) : [],
+        partners: bond ? [...bond] : [],
+        action: b.action,
+        thirst: n[NeedType.Thirst],
+        hunger: n[NeedType.Hunger],
+        energy: n[NeedType.Energy],
+        x: p.x,
+        y: p.y,
+        stage: LIFE_STAGE_NAMES[lifeStage(ageYears, SPECIES[speciesId])],
+        pregnant: life.pregnantUntilTick >= 0,
+        knownWater: mem?.water.size ?? 0,
+        knownFood: mem?.food.size ?? 0,
+      };
+      return;
+    }
+    // Not in the sim: show the genealogy record of a dead creature, if any.
+    selectedId = null; // nothing to highlight in the world
+    const person = session.genealogy.get(id);
+    if (!person) {
+      uiInspect.value = null;
+      return;
+    }
+    const dead = person.deathTick >= 0;
+    const endTick = dead ? person.deathTick : session.sim.tick;
+    // The dead leave no live bond set, so reconstruct partners from the children
+    // (each child's other parent). A bond only forms at reproduction today, so
+    // this matches the living bond set in practice.
+    const partners = new Set<number>();
+    for (const childId of person.childrenIds) {
+      const child = session.genealogy.get(childId);
+      if (!child)
+        continue;
+      const other = child.motherId === person.id ? child.fatherId : child.motherId;
+      if (other >= 0)
+        partners.add(other);
+    }
     uiInspect.value = {
-      id: selectedId,
-      species: SPECIES[speciesId].name,
-      action: b.action,
-      thirst: n[NeedType.Thirst],
-      hunger: n[NeedType.Hunger],
-      energy: n[NeedType.Energy],
-      x: p.x,
-      y: p.y,
-      ageYears,
-      stage: life ? LIFE_STAGE_NAMES[lifeStage(ageYears, SPECIES[speciesId])] : '?',
-      sex: life ? (life.sex === Sex.Female ? 'Female' : 'Male') : '?',
-      pregnant: life ? life.pregnantUntilTick >= 0 : false,
-      knownWater: mem?.water.size ?? 0,
-      knownFood: mem?.food.size ?? 0,
-      attributes: attrs ? Array.from(attrs) : [],
+      id,
+      species: SPECIES[person.species]?.name ?? '?',
+      sex: person.sex === Sex.Female ? 'Female' : 'Male',
+      alive: false,
+      ageYears: (endTick - person.birthTick) / TICKS_PER_YEAR,
+      attributes: person.attributes,
+      personality: person.personality,
+      partners: [...partners],
+      motherId: person.motherId,
+      fatherId: person.fatherId,
+      childrenCount: person.childrenIds.length,
+      deathCause: dead ? person.deathCause : -1,
+      birthYear: Math.floor(person.birthTick / TICKS_PER_YEAR) + 1,
+      deathYear: dead ? Math.floor(person.deathTick / TICKS_PER_YEAR) + 1 : -1,
     };
   }
 

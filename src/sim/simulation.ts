@@ -10,7 +10,7 @@ import { makeSeededRng } from '@pierre/ecs/modules/rng';
 import { FrameStats } from '@pierre/ecs/modules/stats';
 
 import { NEEDS_MAX, SPATIAL_CELL_SIZE, START_AGE_SKEW } from '../config';
-import { AttributesDef, BrainDef, CreatureTag, LifeDef, MemoryDef, NEED_COUNT, NeedsDef, PositionDef, Sex, SpeciesIdDef } from './components';
+import { AttributesDef, BondsDef, BrainDef, CreatureTag, LifeDef, MemoryDef, NEED_COUNT, NeedsDef, PersonalityDef, PositionDef, Sex, SpeciesIdDef } from './components';
 import { fitGompertz, resolveTuning, sampleTrait } from './distribution';
 import { computeWaterFlow } from './flowfield';
 import { createFoodLayer } from './food';
@@ -22,7 +22,7 @@ import { ContinuousSpatial } from './spatial';
 import { spawnCreature } from './spawn';
 import { SPECIES, SpeciesId, type Species } from './species';
 import { SYSTEMS } from './systems';
-import { type AttributeId, ATTRIBUTE_COUNT, ATTRIBUTE_DISTRIBUTION, ATTRIBUTE_MAX, ATTRIBUTE_MIN } from './traits';
+import { type AttributeId, ATTRIBUTE_COUNT, ATTRIBUTE_DISTRIBUTION, ATTRIBUTE_MAX, ATTRIBUTE_MIN, type PersonalityId, PERSONALITY_COUNT, PERSONALITY_DISTRIBUTION, PERSONALITY_MAX, PERSONALITY_MIN } from './traits';
 
 export interface SystemTiming {
   name: string;
@@ -70,6 +70,16 @@ function sampleAttributes(rng: () => number, species: Species): Uint16Array {
   return attrs;
 }
 
+/** Roll a creature's personality axes from its species-tuned bell curve. */
+function samplePersonality(rng: () => number, species: Species): Float32Array {
+  const pers = new Float32Array(PERSONALITY_COUNT);
+  for (let a = 0; a < PERSONALITY_COUNT; a++) {
+    const { median, min, max } = resolveTuning(species.personality[a as PersonalityId], PERSONALITY_MIN, PERSONALITY_MAX);
+    pers[a] = sampleTrait(rng, PERSONALITY_DISTRIBUTION, median, min, max);
+  }
+  return pers;
+}
+
 /**
  * Build a fully-wired, renderer-agnostic simulation. Pure sim (no DOM), so it
  * can be stepped headlessly in tests. Same `config` → identical run.
@@ -82,6 +92,8 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
   world.registerComponent(SpeciesIdDef);
   world.registerComponent(MemoryDef);
   world.registerComponent(AttributesDef);
+  world.registerComponent(PersonalityDef);
+  world.registerComponent(BondsDef);
   world.registerComponent(LifeDef);
   world.registerTag(CreatureTag);
 
@@ -104,6 +116,9 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
   // Life events (births, sex, ages, deaths of old age) draw from their own
   // stream so they don't reshuffle the spawn/needs/attribute draws.
   const lifeRng = makeSeededRng((seed + 4) | 0);
+  // Personality draws on its own stream too, so adding it leaves the existing
+  // spawn/needs/attribute/life streams untouched.
+  const persRng = makeSeededRng((seed + 5) | 0);
   // Fit each species' old-age mortality curve once from its two percentiles.
   const mortality = SPECIES.map(s => fitGompertz(s.life.mortalityMedianYears, s.life.mortalityRareYears));
 
@@ -135,7 +150,8 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
       y: py,
       needs: n,
       attributes: sampleAttributes(attrRng, species),
-      life: { sex, birthTick: -yearsToTicks(ageYears), cooldownUntilTick: 0, pregnantUntilTick: -1, pendingOffspring: 0, mateId: -1, motherId: -1, fatherId: -1 },
+      personality: samplePersonality(persRng, species),
+      life: { sex, birthTick: -yearsToTicks(ageYears), cooldownUntilTick: 0, pregnantUntilTick: -1, pendingOffspring: 0, mateId: -1, motherId: -1, fatherId: -1, grievingUntilTick: -1 },
     });
   };
 

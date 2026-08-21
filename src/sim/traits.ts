@@ -158,11 +158,26 @@ export const Personality = {
   Empathy: 4, //         0 = callous     ↔ 1 = empathetic
   Sociability: 5, //     0 = solitary    ↔ 1 = social
   Curiosity: 6, //       0 = cautious    ↔ 1 = curious
+  Fidelity: 7, //        0 = promiscuous ↔ 1 = faithful (seek beyond current bond?)
+  Possessiveness: 8, //  0 = sharing     ↔ 1 = possessive (accept an already-bonded mate?)
 } as const;
 export type PersonalityId = (typeof Personality)[keyof typeof Personality];
-export const PERSONALITY_COUNT = 7;
+export const PERSONALITY_COUNT = 9;
 export const PERSONALITY_MIN = 0;
 export const PERSONALITY_MAX = 1;
+
+/** Display labels, indexed by `PersonalityId`. */
+export const PERSONALITY_NAMES: readonly string[] = [
+  'Generosity',
+  'Honesty',
+  'Bravery',
+  'Industriousness',
+  'Empathy',
+  'Sociability',
+  'Curiosity',
+  'Fidelity',
+  'Possessiveness',
+];
 
 // --- Skills -----------------------------------------------------------------
 // Learn-by-doing aptitudes, one per role a creature can drift into. Rise with use.

@@ -9,9 +9,9 @@
 import type { EcsWorld } from '@pierre/ecs';
 import type { EntityId } from '@pierre/ecs/entity-id';
 
-import type { Attributes, Life, Needs } from './components';
+import type { Attributes, Life, Needs, Personalities } from './components';
 
-import { Action, AttributesDef, BrainDef, CreatureTag, LifeDef, MemoryDef, NeedsDef, PositionDef, SpeciesIdDef } from './components';
+import { Action, AttributesDef, BondsDef, BrainDef, CreatureTag, LifeDef, MemoryDef, NeedsDef, PersonalityDef, PositionDef, SpeciesIdDef } from './components';
 
 export interface SpawnParams {
   readonly speciesId: number;
@@ -20,6 +20,7 @@ export interface SpawnParams {
   readonly life: Life;
   readonly needs: Needs;
   readonly attributes: Attributes;
+  readonly personality: Personalities;
 }
 
 /** Create a fully-wired creature and return its id. */
@@ -31,6 +32,8 @@ export function spawnCreature(world: EcsWorld, p: SpawnParams): EntityId {
   world.getStore(SpeciesIdDef).set(id, p.speciesId);
   world.getStore(MemoryDef).set(id, { water: new Set(), food: new Set() });
   world.getStore(AttributesDef).set(id, p.attributes);
+  world.getStore(PersonalityDef).set(id, p.personality);
+  world.getStore(BondsDef).set(id, new Set());
   world.getStore(LifeDef).set(id, p.life);
   world.getTag(CreatureTag).add(id);
   return id;

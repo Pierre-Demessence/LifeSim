@@ -10,6 +10,7 @@ export const EventType = {
   Ate: 1,
   Drank: 2,
   Born: 3,
+  Bonded: 4,
 } as const;
 export type EventTypeId = (typeof EventType)[keyof typeof EventType];
 
@@ -32,4 +33,6 @@ export interface SimEvent {
   mother?: number;
   /** Father of a `born` child. */
   father?: number;
+  /** The other party of a `bonded` pairing (subject is `entity`). */
+  partner?: number;
 }

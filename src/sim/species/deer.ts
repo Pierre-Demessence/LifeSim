@@ -1,5 +1,5 @@
 import { DEATH_GRACE_TICKS, SHARE_RADIUS, SIGHT_RADIUS, SIGHT_SCAN_TICKS } from '../../config';
-import { Attribute, PartType } from '../traits';
+import { Attribute, PartType, Personality } from '../traits';
 import { CORE_PLAN, needs, Satisfier, type Species, SpeciesId } from './shared';
 
 export const DEER: Species = {
@@ -24,7 +24,12 @@ export const DEER: Species = {
     [Attribute.Perception]: { median: 72 },
     [Attribute.Intelligence]: { median: 12, max: 25 },
   },
-  personality: {},
+  // Deer lean promiscuous and tolerant — loose seasonal pairings, not stable
+  // couples — so their family graph fans out where humans stay paired.
+  personality: {
+    [Personality.Fidelity]: { median: 0.3 },
+    [Personality.Possessiveness]: { median: 0.3 },
+  },
   repro: {
     strategy: 'singleton',
     twinRate: 0.01,

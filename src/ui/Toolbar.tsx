@@ -15,6 +15,7 @@ const PANEL_TOGGLES: readonly { id: PanelId; label: string }[] = [
   { id: 'deaths', label: 'Deaths' },
   { id: 'pyramid', label: 'Pyramid' },
   { id: 'stats', label: 'Stats' },
+  { id: 'personality', label: 'Personality' },
   { id: 'genealogy', label: 'Genealogy' },
   { id: 'events', label: 'Events' },
   { id: 'perf', label: 'Perf' },

@@ -6,26 +6,45 @@ import { DEFAULT_SETUP, type SetupConfig } from '../sim/setup';
 export interface InspectInfo {
   id: number;
   species: string;
-  action: number;
-  thirst: number;
-  hunger: number;
-  energy: number;
-  x: number;
-  y: number;
-  /** Age in displayed years. */
-  ageYears: number;
-  /** Life stage name (Kid / Adult / Old). */
-  stage: string;
   /** Sex label (Male / Female). */
   sex: string;
-  /** True while gestating. */
-  pregnant: boolean;
-  /** How many water spots this creature has discovered. */
-  knownWater: number;
-  /** How many food tiles this creature remembers. */
-  knownFood: number;
+  /** False when this is a genealogy record of a dead creature. */
+  alive: boolean;
+  /** Current age (alive) or age at death (dead), in displayed years. */
+  ageYears: number;
   /** Attribute values, indexed by AttributeId (see traits.ts). */
   attributes: readonly number[];
+  /** Personality axis values, indexed by PersonalityId (see traits.ts). */
+  personality: readonly number[];
+  /** Partner ids. A bond only forms at reproduction today, so these are the
+   * creatures it has had children with: the live bond set for the living, or the
+   * co-parents reconstructed from children for the dead. */
+  partners: readonly number[];
+
+  // Live-only (undefined for the dead).
+  action?: number;
+  thirst?: number;
+  hunger?: number;
+  energy?: number;
+  x?: number;
+  y?: number;
+  /** Life stage name (Kid / Adult / Old). */
+  stage?: string;
+  /** True while gestating. */
+  pregnant?: boolean;
+  /** How many water spots this creature has discovered. */
+  knownWater?: number;
+  /** How many food tiles this creature remembers. */
+  knownFood?: number;
+
+  // Dead-only lineage (from the genealogy record).
+  motherId?: number;
+  fatherId?: number;
+  childrenCount?: number;
+  /** Death cause (a NeedType, or OLD_AGE_CAUSE). */
+  deathCause?: number;
+  birthYear?: number;
+  deathYear?: number;
 }
 
 export interface TickerEntry {
@@ -117,7 +136,7 @@ export const setupOpen = signal(true);
 /** The config the setup screen edits (seeded from the last-started world). */
 export const setupConfig = signal<SetupConfig>(DEFAULT_SETUP);
 
-export type PanelId = 'population' | 'activity' | 'deaths' | 'pyramid' | 'stats' | 'genealogy' | 'events' | 'perf' | 'inspect';
+export type PanelId = 'population' | 'activity' | 'deaths' | 'pyramid' | 'stats' | 'personality' | 'genealogy' | 'events' | 'perf' | 'inspect';
 
 /** Which windows are open. App-owned; the toolbar toggles these. Loaded from
  * localStorage so closed windows stay closed across reloads. The `inspect`
