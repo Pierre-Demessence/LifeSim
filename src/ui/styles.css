@@ -166,6 +166,46 @@
   letter-spacing: 0.04em;
 }
 
+/* Genealogy family graph (SVG, pan + zoom). */
+.ls-geneal-graph {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #222a32;
+  border-radius: 4px;
+  background: #12171d;
+  cursor: grab;
+  touch-action: none;
+}
+
+.ls-geneal-graph:active {
+  cursor: grabbing;
+}
+
+.ls-geneal-node {
+  cursor: pointer;
+}
+
+.ls-geneal-node text {
+  pointer-events: none;
+  user-select: none;
+}
+
+.ls-geneal-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.ls-btn.ls-mini {
+  min-width: 18px;
+  margin: 0 3px;
+  padding: 0 6px;
+}
+
 .ls-attr span {
   opacity: 0.7;
 }

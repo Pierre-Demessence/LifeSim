@@ -135,7 +135,7 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
       y: py,
       needs: n,
       attributes: sampleAttributes(attrRng, species),
-      life: { sex, birthTick: -yearsToTicks(ageYears), cooldownUntilTick: 0, pregnantUntilTick: -1, pendingOffspring: 0, mateId: -1 },
+      life: { sex, birthTick: -yearsToTicks(ageYears), cooldownUntilTick: 0, pregnantUntilTick: -1, pendingOffspring: 0, mateId: -1, motherId: -1, fatherId: -1 },
     });
   };
 

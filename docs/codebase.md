@@ -28,14 +28,16 @@ src/
     terrain-cache.ts   Rasterizes the static world (biome colours + elevation shading) to an offscreen canvas once.
     render.ts          Blits terrain + food overlay + culled creatures (colour by species).
   metrics/
-    collector.ts       Pure, DOM-free metrics: population/activity/deaths ring buffers + event tally (headless-usable).
+    collector.ts       Pure, DOM-free metrics: population/activity/deaths ring buffers + per-species pyramid/stats + event tally (headless-usable).
+    genealogy.ts       Pure, DOM-free family-tree registry: a permanent Person record per creature (parents/children/attributes/death), fed by born/died events.
   winkit/              Standalone Preact window lib (drag/resize/minimize/close/persist) — no LifeSim coupling.
     WindowLayer.tsx    Click-through container + z-order. Window.tsx: a floating panel. index.ts: barrel. README.md.
   ui/                  Preact UI chrome (toolbar, windows, charts) — DOM only; never renders the world.
     App.tsx            Root: Toolbar + WindowLayer with a Window per panel; shows the Setup overlay before/between runs.
     store.ts           @preact/signals live state (tick/pop/fps/speed/inspect/events) + panels open-state + setup (open + edited config).
     Toolbar.tsx        Fixed bar: speed + stats + one toggle per window + New simulation.
-    Charts.tsx         Population/Activity/Deaths Chart.js components (window bodies).
+    Charts.tsx         Population/Activity/Deaths/Pyramid Chart.js components + shared species dropdown (window bodies).
+    GenealogyPanel.tsx SVG family-graph panel (pan/zoom, click-to-reroot) over genealogy-layout.ts. StatsPanel.tsx: per-species stats readout.
     Setup.tsx          Pre-game setup overlay: live map preview + generation/population sliders + presets + Start.
     persistence.ts     localStorage as ONE unversioned blob (lifesim.state): active setup config, named presets, panel open-state, window layouts. Resets to defaults if missing/corrupt (pre-prod — no migration).
     InspectPanel.tsx   Selected-creature needs. EventTicker.tsx: recent events. styles.css: app styles.

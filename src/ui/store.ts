@@ -107,6 +107,8 @@ export const uiInspect = signal<InspectInfo | null>(null);
 export const uiSampleVersion = signal(0);
 /** Which species the per-species panels (pyramid, deaths, stats) show. */
 export const uiSelectedSpecies = signal(0);
+/** The person the genealogy panel is focused on (entity id), or -1 for none. */
+export const uiGenealogyFocus = signal(-1);
 /** Most recent notable events, newest first (capped). */
 export const uiEvents = signal<TickerEntry[]>([]);
 
@@ -115,7 +117,7 @@ export const setupOpen = signal(true);
 /** The config the setup screen edits (seeded from the last-started world). */
 export const setupConfig = signal<SetupConfig>(DEFAULT_SETUP);
 
-export type PanelId = 'population' | 'activity' | 'deaths' | 'pyramid' | 'stats' | 'events' | 'perf' | 'inspect';
+export type PanelId = 'population' | 'activity' | 'deaths' | 'pyramid' | 'stats' | 'genealogy' | 'events' | 'perf' | 'inspect';
 
 /** Which windows are open. App-owned; the toolbar toggles these. Loaded from
  * localStorage so closed windows stay closed across reloads. The `inspect`

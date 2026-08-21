@@ -173,3 +173,13 @@ export const START_AGE_SKEW = 2;
 /** Performance valve: suppress new conceptions above this population (never
  * kills a creature). NOT an anti-extinction safeguard — a pure cost ceiling. */
 export const MAX_POPULATION = 20000;
+
+// --- Life-cycle: consanguinity ---------------------------------------------
+// Graded close-kin avoidance: when the found mate is close kin, the pairing is
+// rejected this attempt with the probability below (graded by relatedness).
+// Cousins and beyond are unaffected — only parent/child and siblings (r≈0.5) are
+// cheaply checkable from the stored parent ids.
+/** Reject probability when the pair is parent ↔ child. */
+export const INCEST_PARENT_CHILD_AVOID = 0.98;
+/** Reject probability when the pair are siblings (share a parent). */
+export const INCEST_SIBLING_AVOID = 0.85;

@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import { makeSeededRng } from '@pierre/ecs/modules/rng';
 
-import { LifeDef, Sex, SpeciesIdDef } from '../src/sim/components';
+import { INCEST_PARENT_CHILD_AVOID, INCEST_SIBLING_AVOID } from '../src/config';
+import { type Life, LifeDef, Sex, SpeciesIdDef } from '../src/sim/components';
 import { fitGompertz, gompertzSurvival, hellinCount } from '../src/sim/distribution';
 import { EventType, OLD_AGE_CAUSE } from '../src/sim/events';
 import { ageInYears } from '../src/sim/life';
 import { createSimulation } from '../src/sim/simulation';
 import { DEFAULT_SETUP } from '../src/sim/setup';
 import { SpeciesId } from '../src/sim/species';
+import { kinAvoidance } from '../src/sim/systems/reproduction';
 
 function cfg(seed: number, humanCount: number, deerCount = 0, bushFraction = DEFAULT_SETUP.bushFraction) {
   return { ...DEFAULT_SETUP, seed, humanCount, deerCount, bushFraction };
@@ -82,6 +84,25 @@ describe('reproduction', () => {
       }
     }
   });
+
+  it('records both parents on the newborn Life component', () => {
+    const sim = createSimulation(cfg(7, 0, 400));
+    const lifes = sim.world.getStore(LifeDef);
+    let checked = 0;
+    for (let i = 0; i < 3000 && checked < 5; i++) {
+      sim.step();
+      for (const e of sim.events) {
+        if (e.type === EventType.Born) {
+          const life = lifes.get(e.entity);
+          expect(life).toBeDefined();
+          expect(life!.motherId).toBe(e.mother);
+          expect(life!.fatherId).toBe(e.father);
+          checked += 1;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
 });
 
 describe('mortality', () => {
@@ -128,5 +149,31 @@ describe('Gompertz mortality fit', () => {
     // A rare fraction survives beyond the 99th percentile age.
     expect(gompertzSurvival(20, p)).toBeGreaterThan(0);
     expect(gompertzSurvival(18, p)).toBeCloseTo(0.01, 2);
+  });
+});
+
+describe('consanguinity', () => {
+  const makeLife = (motherId: number, fatherId: number): Life => ({
+    sex: Sex.Female,
+    birthTick: 0,
+    cooldownUntilTick: 0,
+    pregnantUntilTick: -1,
+    pendingOffspring: 0,
+    mateId: -1,
+    motherId,
+    fatherId,
+  });
+
+  it('flags parent/child and siblings, but not founders or unrelated pairs', () => {
+    // b (id 1) is a's mother.
+    expect(kinAvoidance(makeLife(1, 2), makeLife(-1, -1), 10, 1)).toBe(INCEST_PARENT_CHILD_AVOID);
+    // a (id 10) is b's father.
+    expect(kinAvoidance(makeLife(-1, -1), makeLife(3, 10), 10, 11)).toBe(INCEST_PARENT_CHILD_AVOID);
+    // share a mother (5) → siblings.
+    expect(kinAvoidance(makeLife(5, 6), makeLife(5, 7), 10, 11)).toBe(INCEST_SIBLING_AVOID);
+    // two founders (−1/−1) must NOT count as siblings.
+    expect(kinAvoidance(makeLife(-1, -1), makeLife(-1, -1), 10, 11)).toBe(0);
+    // unrelated.
+    expect(kinAvoidance(makeLife(1, 2), makeLife(3, 4), 10, 11)).toBe(0);
   });
 });

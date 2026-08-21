@@ -48,7 +48,7 @@ The per-individual data substrate — declared as data in
 ## Social & relationships
 
 - [ ] **Opinion edges** — each agent remembers how it feels about others, nudged by shared events (ate together +, helped +, stole −, kin +). Friends cluster; enemies avoid.
-- [ ] **Families / kinship** — parents, children, siblings tracked; kin bias cooperation.
+- [ ] **Families / kinship** — parents, children, siblings tracked; kin bias cooperation. *(Parentage is now tracked — the genealogy registry keeps every creature's parents/children; the kin-biased **behaviour** is what remains.)*
 - [ ] **Inherited opinions** — a child inherits a parent's friends *and* enemies → feuds that span generations.
 - [ ] **Traits** — see **Personality axes** under *Individual depth*: bipolar axes
   that combine to bias decisions into visible, inherited personality.

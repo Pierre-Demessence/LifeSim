@@ -47,6 +47,8 @@ export function computeStateHash(world: EcsWorld, food?: FoodLayer): number {
       h = mix(h, life.pregnantUntilTick);
       h = mix(h, life.pendingOffspring);
       h = mix(h, life.mateId);
+      h = mix(h, life.motherId);
+      h = mix(h, life.fatherId);
     }
   }
 

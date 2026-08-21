@@ -121,6 +121,9 @@ export interface Life {
   pendingOffspring: number;
   /** Father of the current pregnancy, or -1. */
   mateId: number;
+  /** Parents, or -1 for a founder — read by reproduction to avoid close-kin mating. */
+  motherId: number;
+  fatherId: number;
 }
 
 export const LifeDef: ComponentDef<Life> = {

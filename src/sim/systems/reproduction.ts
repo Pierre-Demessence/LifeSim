@@ -7,7 +7,7 @@ import type { Species } from '../species';
 
 import { clamp } from '@pierre/ecs/modules/math';
 
-import { BIRTH_JITTER, MAX_POPULATION, MUTATION_STDDEV, NEEDS_MAX, NEWBORN_NEED_FRACTION, REPRO_CHECK_TICKS, REPRO_RADIUS, REPRO_SURPLUS_FRACTION, TICKS_PER_YEAR } from '../../config';
+import { BIRTH_JITTER, INCEST_PARENT_CHILD_AVOID, INCEST_SIBLING_AVOID, MAX_POPULATION, MUTATION_STDDEV, NEEDS_MAX, NEWBORN_NEED_FRACTION, REPRO_CHECK_TICKS, REPRO_RADIUS, REPRO_SURPLUS_FRACTION, TICKS_PER_YEAR } from '../../config';
 import { AttributesDef, CreatureTag, LifeDef, NEED_COUNT, NeedsDef, PositionDef, Sex, SpeciesIdDef } from '../components';
 import { hellinCount, standardNormal } from '../distribution';
 import { EventType } from '../events';
@@ -66,6 +66,10 @@ export const reproductionSystem: SchedulableSystem<SimContext> = {
       const mate = findMate(ctx, id, sid, species);
       if (mate < 0)
         continue;
+      // Graded close-kin avoidance: a related pair may skip breeding this attempt.
+      const avoid = kinAvoidance(life, lifes.get(mate)!, id, mate);
+      if (avoid > 0 && ctx.lifeRng() < avoid)
+        continue;
 
       life.pregnantUntilTick = ctx.tick + daysToTicks(species.repro.gestationDays);
       life.pendingOffspring = hellinCount(ctx.lifeRng, species.repro.twinRate);
@@ -73,6 +77,16 @@ export const reproductionSystem: SchedulableSystem<SimContext> = {
     }
   },
 };
+
+/** Reject probability for a close-kin pair (0 = unrelated / distant). Only
+ * parent/child and siblings are checkable from the stored parent ids. */
+export function kinAvoidance(a: Life, b: Life, aId: number, bId: number): number {
+  if (a.motherId === bId || a.fatherId === bId || b.motherId === aId || b.fatherId === aId)
+    return INCEST_PARENT_CHILD_AVOID;
+  if ((a.motherId !== -1 && a.motherId === b.motherId) || (a.fatherId !== -1 && a.fatherId === b.fatherId))
+    return INCEST_SIBLING_AVOID;
+  return 0;
+}
 
 /** Every active (decaying) need at or above the surplus fraction of NEEDS_MAX. */
 function wellFed(n: Float32Array, species: Species): boolean {
@@ -157,7 +171,7 @@ function giveBirth(ctx: SimContext, motherId: EntityId, life: Life, sid: number,
       y: by,
       needs: n,
       attributes: childAttrs,
-      life: { sex, birthTick: ctx.tick, cooldownUntilTick: 0, pregnantUntilTick: -1, pendingOffspring: 0, mateId: -1 },
+      life: { sex, birthTick: ctx.tick, cooldownUntilTick: 0, pregnantUntilTick: -1, pendingOffspring: 0, mateId: -1, motherId, fatherId: life.mateId },
     });
     ctx.events.push({ type: EventType.Born, entity: childId, tick: ctx.tick, x: bx, y: by, species: sid, mother: motherId, father: life.mateId });
   }

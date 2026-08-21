@@ -4,6 +4,7 @@ import { FrameStats } from '@pierre/ecs/modules/stats';
 
 import { HITCH_BUDGET_MULTIPLE, MAX_TICKS_PER_FRAME, SIM_DT_MS } from './config';
 import { createMetrics, SAMPLE_TICKS } from './metrics/collector';
+import { createGenealogy } from './metrics/genealogy';
 import { clampCamera, fitCamera, screenToWorld } from './render/camera';
 import { renderScene } from './render/render';
 import { buildTerrainCanvas } from './render/terrain-cache';
@@ -15,7 +16,7 @@ import { DEFAULT_SETUP, type SetupConfig } from './sim/setup';
 import { SPECIES } from './sim/species';
 import { App } from './ui/App';
 import { loadActiveConfig, saveActiveConfig } from './ui/persistence';
-import { clearEvents, panels, perfSnapshot, pushEvent, setPanel, setupConfig, setupOpen, uiInspect, uiPopulation, uiSampleVersion, uiSpeed, uiTick } from './ui/store';
+import { clearEvents, panels, perfSnapshot, pushEvent, setPanel, setupConfig, setupOpen, uiGenealogyFocus, uiInspect, uiPopulation, uiSampleVersion, uiSpeed, uiTick } from './ui/store';
 import './ui/styles.css';
 
 const MIN_ZOOM = 0.5;
@@ -75,10 +76,13 @@ export function start(container: HTMLElement): () => void {
   // a new simulation) without recreating the canvas or re-binding listeners.
   function makeSession(config: SetupConfig) {
     const sim = createSimulation(config);
+    const genealogy = createGenealogy();
+    genealogy.seedFounders(sim);
     return {
       sim,
       terrainCanvas: buildTerrainCanvas(sim.terrain),
       metrics: createMetrics(),
+      genealogy,
       positions: sim.world.getStore(PositionDef),
       needs: sim.world.getStore(NeedsDef),
       brains: sim.world.getStore(BrainDef),
@@ -113,11 +117,13 @@ export function start(container: HTMLElement): () => void {
     uiTick.value = 0;
     uiPopulation.value = session.sim.population();
     uiInspect.value = null;
+    uiGenealogyFocus.value = -1;
     clearEvents();
     render(
       <App
         sim={session.sim}
         metrics={session.metrics}
+        genealogy={session.genealogy}
         onSetSpeed={setSpeed}
         onStart={onStart}
         onNewSimulation={onNewSimulation}
@@ -213,8 +219,10 @@ export function start(container: HTMLElement): () => void {
       }
     }
     selectedId = best;
-    if (best !== null)
+    if (best !== null) {
       setPanel('inspect', true);
+      uiGenealogyFocus.value = best;
+    }
     refreshInspect();
   }
 
@@ -347,8 +355,9 @@ export function start(container: HTMLElement): () => void {
 
   // Drain the tick's events into metrics + the ticker, and sample on cadence.
   function collectTick(): void {
-    const { sim, metrics } = session;
+    const { sim, metrics, genealogy } = session;
     metrics.ingestEvents(sim.events);
+    genealogy.record(sim);
     for (const e of sim.events) {
       if (e.type === EventType.Died) {
         const name = SPECIES[e.species ?? 0].name;

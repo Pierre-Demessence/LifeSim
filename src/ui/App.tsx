@@ -1,10 +1,12 @@
 import type { Metrics } from '../metrics/collector';
+import type { Genealogy } from '../metrics/genealogy';
 import type { SetupConfig } from '../sim/setup';
 import type { Simulation } from '../sim/simulation';
 
 import { Window, WindowLayer } from '../winkit';
 import { ActivityChart, DeathsChart, PopulationChart, PyramidChart } from './Charts';
 import { EventTicker } from './EventTicker';
+import { GenealogyPanel } from './GenealogyPanel';
 import { InspectPanel } from './InspectPanel';
 import { PerfPanel } from './PerfPanel';
 import { windowLayoutStorage } from './persistence';
@@ -16,12 +18,13 @@ import { Toolbar } from './Toolbar';
 interface AppProps {
   sim: Simulation;
   metrics: Metrics;
+  genealogy: Genealogy;
   onSetSpeed: (s: number) => void;
   onStart: (config: SetupConfig) => void;
   onNewSimulation: () => void;
 }
 
-export function App({ sim, metrics, onSetSpeed, onStart, onNewSimulation }: AppProps) {
+export function App({ sim, metrics, genealogy, onSetSpeed, onStart, onNewSimulation }: AppProps) {
   const open = panels.value;
   const inspect = uiInspect.value;
   return (
@@ -83,6 +86,17 @@ export function App({ sim, metrics, onSetSpeed, onStart, onNewSimulation }: AppP
           onClose={() => setPanel('stats', false)}
         >
           <StatsPanel sim={sim} metrics={metrics} />
+        </Window>
+        <Window
+          title="Genealogy"
+          open={open.genealogy}
+          persistKey="lifesim.win.genealogy"
+          storage={windowLayoutStorage}
+          defaultPosition={{ x: 420, y: 380 }}
+          defaultSize={{ w: 380, h: 300 }}
+          onClose={() => setPanel('genealogy', false)}
+        >
+          <GenealogyPanel sim={sim} genealogy={genealogy} />
         </Window>
         <Window
           title="Events"
