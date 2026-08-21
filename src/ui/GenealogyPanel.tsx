@@ -37,6 +37,17 @@ function focusLabel(p: Person, sim: Simulation): string {
   return `${name} · b.${yearOf(p.birthTick)} · alive (age ${age})`;
 }
 
+function Knob({ label, value, set, min, max }: { label: string; value: number; set: (u: (n: number) => number) => void; min: number; max: number }) {
+  return (
+    <span class="ls-knob">
+      {label}
+      <button type="button" class="ls-btn ls-mini" onClick={() => set(v => Math.max(min, v - 1))}>−</button>
+      <b>{value}</b>
+      <button type="button" class="ls-btn ls-mini" onClick={() => set(v => Math.min(max, v + 1))}>+</button>
+    </span>
+  );
+}
+
 interface View {
   tx: number;
   ty: number;
@@ -46,13 +57,15 @@ interface View {
 export function GenealogyPanel({ sim, genealogy }: { sim: Simulation; genealogy: Genealogy }) {
   uiSampleVersion.value; // subscribe: refresh as records update
   const focusId = uiGenealogyFocus.value;
-  const [radius, setRadius] = useState(4);
+  const [ancestors, setAncestors] = useState(3);
+  const [descendants, setDescendants] = useState(5);
+  const [collateral, setCollateral] = useState(2);
   const [view, setView] = useState<View>({ tx: 0, ty: 0, scale: 1 });
   const boxRef = useRef<HTMLDivElement | null>(null);
   const drag = useRef<{ x: number; y: number; tx: number; ty: number; active: boolean; pid: number } | null>(null);
 
   const focus = focusId >= 0 ? genealogy.get(focusId) : undefined;
-  const graph = focus ? buildFamilyGraph(genealogy, focusId, radius, MAX_NODES) : undefined;
+  const graph = focus ? buildFamilyGraph(genealogy, focusId, { ancestorDepth: ancestors, descendantDepth: descendants, collateralBreadth: collateral, maxNodes: MAX_NODES }) : undefined;
 
   // Node positions: each generation is a row, centred horizontally around x=0.
   const pos = new Map<number, { x: number; y: number }>();
@@ -78,7 +91,7 @@ export function GenealogyPanel({ sim, genealogy }: { sim: Simulation; genealogy:
       return;
     setView({ scale: 1, tx: box.clientWidth / 2 - fp.x, ty: box.clientHeight / 2 - fp.y });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusId, radius]);
+  }, [focusId, ancestors, descendants, collateral]);
 
   if (!focus || !graph)
     return <div class="ls-muted">Click a creature to see its family graph.</div>;
@@ -134,12 +147,11 @@ export function GenealogyPanel({ sim, genealogy }: { sim: Simulation; genealogy:
         </div>
       )}
       <div class="ls-geneal-controls">
-        <span>Relatives: {graph.nodes.length}{graph.truncated ? '+' : ''}</span>
-        <span>
-          reach
-          <button type="button" class="ls-btn ls-mini" onClick={() => setRadius(r => Math.max(2, r - 1))}>−</button>
-          <b>{radius}</b>
-          <button type="button" class="ls-btn ls-mini" onClick={() => setRadius(r => Math.min(6, r + 1))}>+</button>
+        <span>Kin: {graph.nodes.length}{graph.truncated ? '+' : ''}</span>
+        <span class="ls-geneal-knobs">
+          <Knob label="anc" value={ancestors} set={setAncestors} min={0} max={6} />
+          <Knob label="desc" value={descendants} set={setDescendants} min={0} max={8} />
+          <Knob label="cous" value={collateral} set={setCollateral} min={0} max={4} />
         </span>
       </div>
       <div
@@ -153,12 +165,23 @@ export function GenealogyPanel({ sim, genealogy }: { sim: Simulation; genealogy:
       >
         <svg width="100%" height="100%">
           <g transform={`translate(${view.tx},${view.ty}) scale(${view.scale})`}>
-            {graph.edges.map((e) => {
-              const a = pos.get(e.parent);
-              const b = pos.get(e.child);
-              if (!a || !b)
+            {graph.unions.map((u) => {
+              const kids = u.childIds.map(id => pos.get(id)).filter((q): q is { x: number; y: number } => !!q);
+              if (kids.length === 0)
                 return null;
-              return <line key={`${e.parent}-${e.child}`} x1={a.x} y1={a.y + NODE_H / 2} x2={b.x} y2={b.y - NODE_H / 2} stroke="#3a444e" stroke-width={1.2} />;
+              const barY = u.gen * ROW_H - ROW_H / 2;
+              const xs = kids.map(k => k.x);
+              const minX = Math.min(...xs);
+              const maxX = Math.max(...xs);
+              const barX = (minX + maxX) / 2;
+              const parents = [u.motherId, u.fatherId].map(id => pos.get(id)).filter((q): q is { x: number; y: number } => !!q);
+              return (
+                <g key={u.id} stroke="#3a444e" stroke-width={1.2} fill="none">
+                  <line x1={minX} y1={barY} x2={maxX} y2={barY} />
+                  {kids.map((k, i) => <line key={`c${i}`} x1={k.x} y1={barY} x2={k.x} y2={k.y - NODE_H / 2} />)}
+                  {parents.map((p, i) => <path key={`p${i}`} d={`M ${p.x} ${p.y + NODE_H / 2} V ${barY} H ${barX}`} />)}
+                </g>
+              );
             })}
             {graph.nodes.map((n) => {
               const p = pos.get(n.id)!;
@@ -174,8 +197,9 @@ export function GenealogyPanel({ sim, genealogy }: { sim: Simulation; genealogy:
                     rx={5}
                     fill={n.person.sex === Sex.Female ? FEMALE : MALE}
                     fill-opacity={dead ? 0.5 : 1}
-                    stroke={isFocus ? '#ff4d6d' : '#1b2128'}
+                    stroke={isFocus ? '#ff4d6d' : n.leaf ? '#8a949e' : '#1b2128'}
                     stroke-width={isFocus ? 2.5 : 1}
+                    stroke-dasharray={n.leaf ? '3 2' : undefined}
                   />
                   <text x={0} y={-1} text-anchor="middle" fill="#0d1116" font-size={11} font-weight={600}>{`#${n.id}`}</text>
                   <text x={0} y={10} text-anchor="middle" fill="#0d1116" font-size={8}>
