@@ -1,7 +1,7 @@
 import type { Simulation } from '../sim/simulation';
 import type { Camera } from './camera';
 
-import { BrainDef, LifeDef, MemoryDef, PositionDef, SpeciesIdDef } from '../sim/components';
+import { BondsDef, BrainDef, LifeDef, MemoryDef, PositionDef, SpeciesIdDef } from '../sim/components';
 import { ageInYears } from '../sim/life';
 import { tileIndex } from '../sim/map';
 import { SPECIES } from '../sim/species';
@@ -76,6 +76,21 @@ export function renderScene(
       }
       const sx = (p.x - cam.x) * cam.zoom;
       const sy = (p.y - cam.y) * cam.zoom;
+      // Bond links: a line to each living partner, so pairs and harems read at a glance.
+      const bonds = sim.world.getStore(BondsDef).get(selectedId);
+      if (bonds && bonds.size > 0) {
+        ctx2d.strokeStyle = 'rgba(255,140,200,0.8)';
+        ctx2d.lineWidth = 1.5;
+        for (const partnerId of bonds) {
+          const pp = positions.get(partnerId);
+          if (!pp)
+            continue;
+          ctx2d.beginPath();
+          ctx2d.moveTo(sx, sy);
+          ctx2d.lineTo((pp.x - cam.x) * cam.zoom, (pp.y - cam.y) * cam.zoom);
+          ctx2d.stroke();
+        }
+      }
       const r = Math.max(6, size * 1.5);
       ctx2d.strokeStyle = '#ff4d6d';
       ctx2d.lineWidth = 2;

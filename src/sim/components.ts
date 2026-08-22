@@ -125,6 +125,21 @@ export const BondsDef: ComponentDef<Bonds> = {
   deserialize: raw => raw as Bonds,
 };
 
+/**
+ * Last-known tile of tracked kin — bonded partners, and parents while still
+ * young. Filled by the sight system when a tracked individual is in view and
+ * spread by co-bonded gossip in the share system; cohesion steers an otherwise-
+ * idle creature toward the nearest one. Maps a tracked id to a tile index. No
+ * omniscience: a stale entry is corrected the next time that individual is seen.
+ */
+export type KinMemory = Map<number, number>;
+
+export const KinMemoryDef: ComponentDef<KinMemory> = {
+  name: 'kinMemory',
+  serialize: v => v,
+  deserialize: raw => raw as KinMemory,
+};
+
 /** Biological sex — decides pairing (a birth needs one of each). */
 export const Sex = {
   Male: 0,

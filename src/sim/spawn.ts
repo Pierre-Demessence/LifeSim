@@ -11,7 +11,7 @@ import type { EntityId } from '@pierre/ecs/entity-id';
 
 import type { Attributes, Life, Needs, Personalities } from './components';
 
-import { Action, AttributesDef, BondsDef, BrainDef, CreatureTag, LifeDef, MemoryDef, NeedsDef, PersonalityDef, PositionDef, SpeciesIdDef } from './components';
+import { Action, AttributesDef, BondsDef, BrainDef, CreatureTag, KinMemoryDef, LifeDef, MemoryDef, NeedsDef, PersonalityDef, PositionDef, SpeciesIdDef } from './components';
 
 export interface SpawnParams {
   readonly speciesId: number;
@@ -34,6 +34,7 @@ export function spawnCreature(world: EcsWorld, p: SpawnParams): EntityId {
   world.getStore(AttributesDef).set(id, p.attributes);
   world.getStore(PersonalityDef).set(id, p.personality);
   world.getStore(BondsDef).set(id, new Set());
+  world.getStore(KinMemoryDef).set(id, new Map());
   world.getStore(LifeDef).set(id, p.life);
   world.getTag(CreatureTag).add(id);
   return id;

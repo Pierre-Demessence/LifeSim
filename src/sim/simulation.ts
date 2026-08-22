@@ -10,7 +10,7 @@ import { makeSeededRng } from '@pierre/ecs/modules/rng';
 import { FrameStats } from '@pierre/ecs/modules/stats';
 
 import { NEEDS_MAX, SPATIAL_CELL_SIZE, START_AGE_SKEW } from '../config';
-import { AttributesDef, BondsDef, BrainDef, CreatureTag, LifeDef, MemoryDef, NEED_COUNT, NeedsDef, PersonalityDef, PositionDef, Sex, SpeciesIdDef } from './components';
+import { AttributesDef, BondsDef, BrainDef, CreatureTag, KinMemoryDef, LifeDef, MemoryDef, NEED_COUNT, NeedsDef, PersonalityDef, PositionDef, Sex, SpeciesIdDef } from './components';
 import { fitGompertz, resolveTuning, sampleTrait } from './distribution';
 import { computeWaterFlow } from './flowfield';
 import { createFoodLayer } from './food';
@@ -94,6 +94,7 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
   world.registerComponent(AttributesDef);
   world.registerComponent(PersonalityDef);
   world.registerComponent(BondsDef);
+  world.registerComponent(KinMemoryDef);
   world.registerComponent(LifeDef);
   world.registerTag(CreatureTag);
 

@@ -1,12 +1,13 @@
 import type { SchedulableSystem } from '@pierre/ecs/scheduler';
 import type { RandomFn } from '@pierre/ecs/modules/rng';
 
-import type { Brain } from '../components';
+import type { Brain, KinMemory, Life } from '../components';
 import type { SimContext } from '../context';
 import type { WorldMap } from '../map';
+import type { Species } from '../species';
 
-import { ARRIVE_EPS } from '../../config';
-import { Action, BrainDef, NEED_COUNT, NeedsDef, PositionDef, SpeciesIdDef } from '../components';
+import { ARRIVE_EPS, TICKS_PER_YEAR } from '../../config';
+import { Action, BondsDef, BrainDef, KinMemoryDef, LifeDef, NEED_COUNT, NeedsDef, PositionDef, SpeciesIdDef } from '../components';
 import { isPassable } from '../map';
 import { Satisfier, SPECIES } from '../species';
 
@@ -24,6 +25,9 @@ export const decisionSystem: SchedulableSystem<SimContext> = {
     const needs = ctx.world.getStore(NeedsDef);
     const positions = ctx.world.getStore(PositionDef);
     const speciesIds = ctx.world.getStore(SpeciesIdDef);
+    const bondsStore = ctx.world.getStore(BondsDef);
+    const kinStore = ctx.world.getStore(KinMemoryDef);
+    const lifes = ctx.world.getStore(LifeDef);
     const { terrain, rng } = ctx;
 
     for (const [id, b] of brains) {
@@ -61,7 +65,14 @@ export const decisionSystem: SchedulableSystem<SimContext> = {
       const dx = b.targetX - p.x;
       const dy = b.targetY - p.y;
       if (b.action === Action.Idle || dx * dx + dy * dy <= ARRIVE_EPS * ARRIVE_EPS) {
-        pickWanderTarget(b, p.x, p.y, species.wanderRadius, terrain, rng);
+        // No urgent need: bonded pairs (and young children) drift back toward a
+        // kin's last-known position when too far apart, else wander freely. Need
+        // always wins — this branch runs only when nothing is urgent.
+        const bonds = bondsStore.get(id)!;
+        const kin = kinStore.get(id)!;
+        const life = lifes.get(id)!;
+        if (!cohesionTarget(b, p, species, bonds, kin, life, ctx.tick, terrain.w))
+          pickWanderTarget(b, p.x, p.y, species.wanderRadius, terrain, rng);
         b.action = Action.Wander;
       }
     }
@@ -87,4 +98,60 @@ export function pickWanderTarget(
   }
   b.targetX = ox;
   b.targetY = oy;
+}
+
+/**
+ * Point the wander target at the last-known tile of the nearest tracked kin
+ * (bonded partner, or a parent while young) that has drifted past the species'
+ * comfort distance; returns false when cohesion does not apply (no such species
+ * knob, or nobody tracked is too far). Uses only remembered positions — never
+ * the live position — so it stays within the no-omniscience rule. Deterministic:
+ * bonds iterate in insertion order, ties break on the lower id.
+ */
+function cohesionTarget(
+  b: Brain,
+  p: { x: number; y: number },
+  species: Species,
+  bonds: ReadonlySet<number>,
+  kin: KinMemory,
+  life: Life,
+  tick: number,
+  w: number,
+): boolean {
+  const comfort = species.cohesionComfort;
+  if (comfort === undefined)
+    return false;
+  const comfort2 = comfort * comfort;
+  let bestTile = -1;
+  let bestD = Infinity;
+  let bestId = -1;
+  const consider = (tid: number): void => {
+    if (tid < 0)
+      return;
+    const ti = kin.get(tid);
+    if (ti === undefined)
+      return;
+    const tx = (ti % w) + 0.5;
+    const ty = Math.floor(ti / w) + 0.5;
+    const d = (tx - p.x) ** 2 + (ty - p.y) ** 2;
+    if (d <= comfort2)
+      return; // close enough already
+    if (d < bestD || (d === bestD && tid < bestId)) {
+      bestD = d;
+      bestTile = ti;
+      bestId = tid;
+    }
+  };
+  for (const tid of bonds)
+    consider(tid);
+  const young = (tick - life.birthTick) / TICKS_PER_YEAR < species.repro.maturityYears;
+  if (young) {
+    consider(life.motherId);
+    consider(life.fatherId);
+  }
+  if (bestTile < 0)
+    return false;
+  b.targetX = (bestTile % w) + 0.5;
+  b.targetY = Math.floor(bestTile / w) + 0.5;
+  return true;
 }

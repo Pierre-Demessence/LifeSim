@@ -48,36 +48,32 @@ export function InspectPanel() {
   if (!info)
     return <div class="ls-muted">Click a creature to inspect it.</div>;
 
-  const attributes = info.attributes.length > 0 && <StatGrid names={ATTRIBUTE_NAMES} values={info.attributes} format={v => `${v}`} />;
-  const personality = info.personality.length > 0 && <StatGrid names={PERSONALITY_NAMES} values={info.personality} format={v => v.toFixed(2)} />;
-
-  if (!info.alive) {
-    const cause = info.deathCause !== undefined && info.deathCause >= 0 ? CAUSE_LABELS[info.deathCause] ?? '?' : undefined;
-    return (
-      <div>
-        <div class="ls-row"><b>#{info.id}</b> · {info.species} · {info.sex} · <b class="ls-dead">dead</b></div>
-        <div class="ls-row">b.{info.birthYear ?? '?'}{(info.deathYear ?? -1) >= 0 ? ` – d.${info.deathYear}` : ''} · age <b>{info.ageYears.toFixed(0)}</b>{cause ? ` · ${cause}` : ''}</div>
-        <PeopleRow label="Parents" ids={[info.motherId ?? -1, info.fatherId ?? -1].filter(id => id >= 0)} />
-        <div class="ls-row">Children: <b>{info.childrenCount ?? 0}</b></div>
-        <PeopleRow label="Partners" ids={info.partners} />
-        {attributes}
-        {personality}
-      </div>
-    );
-  }
+  const cause = info.deathCause !== undefined && info.deathCause >= 0 ? CAUSE_LABELS[info.deathCause] ?? '?' : undefined;
 
   return (
     <div>
-      <div class="ls-row"><b>#{info.id}</b> · {info.species} · Action: <b>{ACTION_NAMES[info.action ?? -1] ?? '?'}</b></div>
-      <div class="ls-row">{info.sex} · {info.stage} · <b>{info.ageYears.toFixed(1)}</b> yr{info.pregnant ? ' · pregnant' : ''}</div>
-      <div class="ls-row">{`Pos: ${(info.x ?? 0).toFixed(1)}, ${(info.y ?? 0).toFixed(1)}`}</div>
-      <NeedBar label="Thirst" value={info.thirst ?? 0} />
-      <NeedBar label="Hunger" value={info.hunger ?? 0} />
-      <NeedBar label="Energy" value={info.energy ?? 0} />
-      <div class="ls-row">Knows: <b>{info.knownWater ?? 0}</b> water, <b>{info.knownFood ?? 0}</b> food</div>
+      <div class="ls-row"><b>#{info.id}</b> · {info.species} · {info.sex}{info.alive ? '' : <> · <b class="ls-dead">dead</b></>}</div>
+
+      {info.alive
+        ? <div class="ls-row">{info.stage} · <b>{info.ageYears.toFixed(1)}</b> yr · {ACTION_NAMES[info.action ?? -1] ?? '?'}{info.pregnant ? ' · pregnant' : ''}</div>
+        : <div class="ls-row">b.{info.birthYear ?? '?'}{(info.deathYear ?? -1) >= 0 ? ` – d.${info.deathYear}` : ''} · age <b>{info.ageYears.toFixed(0)}</b>{cause ? ` · ${cause}` : ''}</div>}
+
+      {info.alive && (
+        <>
+          <div class="ls-row">{`Pos: ${(info.x ?? 0).toFixed(1)}, ${(info.y ?? 0).toFixed(1)}`}</div>
+          <NeedBar label="Thirst" value={info.thirst ?? 0} />
+          <NeedBar label="Hunger" value={info.hunger ?? 0} />
+          <NeedBar label="Energy" value={info.energy ?? 0} />
+          <div class="ls-row">Knows: <b>{info.knownWater ?? 0}</b> water, <b>{info.knownFood ?? 0}</b> food</div>
+        </>
+      )}
+
+      <PeopleRow label="Parents" ids={[info.motherId ?? -1, info.fatherId ?? -1].filter(id => id >= 0)} />
+      <div class="ls-row">Children: <b>{info.childrenCount ?? 0}</b></div>
       <PeopleRow label="Partners" ids={info.partners} />
-      {attributes}
-      {personality}
+
+      {info.attributes.length > 0 && <StatGrid names={ATTRIBUTE_NAMES} values={info.attributes} format={v => `${v}`} />}
+      {info.personality.length > 0 && <StatGrid names={PERSONALITY_NAMES} values={info.personality} format={v => v.toFixed(2)} />}
     </div>
   );
 }

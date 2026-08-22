@@ -75,6 +75,9 @@ export interface Species {
   readonly sightEvery: number;
   /** Talking distance (tiles) within which same-species creatures share memory. */
   readonly shareRadius: number;
+  /** Tiles a bonded pair (and a young child from a parent) tolerates being apart
+   * before cohesion steers them back together; omit for free-roaming species. */
+  readonly cohesionComfort?: number;
   /** Render tint. */
   readonly color: string;
   /** One entry per NeedType slot (length NEED_COUNT). */

@@ -1,11 +1,10 @@
 # Pair bonds & fidelity
 
-Status: **design agreed with Pierre.** Nothing built yet. Decisions locked: **two
-axes** (`Fidelity` + `Possessiveness`), **sex asymmetry from the start**, a **small
-per-species grieving cooldown** (humans ≈ 1 year, animals short/none), a **multi-bond
-set** (not a single field), and **bond cohesion** (bonded partners — and young
-children — tend to stay close) as a core part, because fidelity backfires without
-it.
+Status: **built** (all stages: personality plumbing, bonds + fidelity, cohesion,
+observability). Green — tsc, 61/61 tests, build; peer-reviewed per stage. Stages
+1+2+5 committed (`21cd9e1`); stages 3+4 (cohesion) + the in-world partner link
+awaiting commit + Pierre's playtest. Optional leftover: a
+widow-re-pair-after-grieving test.
 
 The first slice of roadmap **step 8** (relationships → families), pulled early to
 fix a concrete problem: family trees are a mess because reproduction ignores any
@@ -244,22 +243,23 @@ Every wired axis must be visible, or it failed the observability rule:
   Possessiveness acceptance roll; keep `kinAvoidance`.
 - [x] Per-sex + per-species tuning: human faithful-leaning medians + mild
   asymmetry + 1-year grieving; deer promiscuous.
-- [ ] Bond-position memory (`bonded id → last-seen tile + tick`, mate-bonds +
+- [x] Bond-position memory (`bonded id → last-seen tile`, mate-bonds +
   young-child parents); seeded at bonding/birth; refreshed by the **sight** system;
-  co-bonded **gossip** in the **share** system (keep fresher entry).
-- [ ] Bond cohesion in `movement.ts` (steer toward a bonded individual's
-  last-known position on the idle branch; need always wins; young child → parent);
-  per-species strength + comfort distance.
+  co-bonded **gossip** in the **share** system (fill-missing).
+- [x] Bond cohesion in `decision.ts` (steer the idle wander target toward a bonded
+  individual's last-known position; need always wins; young child → parent);
+  per-species comfort distance (human 4, deer free-roaming).
 - [x] `Bonded` event emitted on new-bond formation + a ticker line.
 - [x] Inspect panel: personality values + current partners; also reads **dead**
   creatures from the genealogy record, and a genealogy-node / partner click
   **re-focuses the whole app**.
 - [x] Population **personality-trends** chart (mean per axis over time, per
   species; the general axes hidden by default).
-- [ ] (Optional) in-world render link between a selected creature and its partners.
-- [~] Tests: determinism holds (existing test); mothers re-mate with the same
-  partner and multi-partner mothers still occur; bonds wire both ways. *(Widow
-  re-pair-after-grieving test still to add.)*
+- [x] In-world render link between a selected creature and its living partners.
+- [~] Tests: determinism holds (existing test, now covering kin memory); mothers
+  re-mate with the same partner and multi-partner mothers still occur; bonds wire
+  both ways; **cohesion keeps bonded pairs together** (mean distance ≈9 tiles).
+  *(Widow re-pair-after-grieving test still to add.)*
 - [x] Docs: `features.md` rows, `creature-data.md` (personality → first two axes
   wired). *(`codebase.md` update pending the memory/cohesion stages.)*
 

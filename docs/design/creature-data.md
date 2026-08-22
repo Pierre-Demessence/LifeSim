@@ -33,10 +33,10 @@ resolution is two ideas:
   fine anatomy behind it. Big Five (5 numbers), not 50 facets, until a system
   reads facets. A dozen bodyparts, not individual toes.
 - **Declare the taxonomy now; allocate when read.** Two separate costs.
-  *Declaring* an axis (a `const` object + union type + per-species range table, the
+  _Declaring_ an axis (a `const` object + union type + per-species range table, the
   way [`components.ts`](../../src/sim/components.ts) already declares `NeedType` /
   `Action` / `Satisfier`) is free at runtime and keeps the design refactor-visible
-  so it is not forgotten. *Allocating* a per-creature `Float32Array` and ticking a
+  so it is not forgotten. _Allocating_ a per-creature `Float32Array` and ticking a
   system is the cost that waits for a reader. Declare all of it; wire one axis at a
   time.
 - **Capacities are the interface, substrate is private.** Systems read derived
@@ -81,13 +81,13 @@ it hosts; kept even while inert.
 | Brain | Consciousness | destruction lethal |
 | Eye | Sight | paired → redundancy |
 | Ear | Hearing | paired |
-| Nose | *(Smell — deferred)* | |
+| Nose | _(Smell — deferred)_ | |
 | Mouth | Eating, Talking | |
 | Neck | structural | hosts head; destruction lethal |
 | Torso | structural | hosts heart/lungs/stomach; destruction lethal |
 | Heart | BloodPumping | destruction lethal |
 | Lung | Breathing | paired |
-| Stomach | *(Digestion — deferred)* | |
+| Stomach | _(Digestion — deferred)_ | |
 | Arm | Manipulation | count varies (0 for hooved) |
 | Leg | Moving | count varies (2 biped, 4 quadruped) |
 
@@ -133,7 +133,7 @@ finetune.
 
 **Distribution.** Values spawn from a **bell curve** (median common, extremes
 rare). Two intuitive knobs shape it: `centerMass` (≈0.78 — the share landing near
-the median) and `extremeMass` (≈0.004 — the share landing in *one* extreme end
+the median) and `extremeMass` (≈0.004 — the share landing in _one_ extreme end
 band, i.e. 0.4%; the opposite end is symmetric, so ~0.8% are extreme overall). Attributes and personality keep **separate** knob sets so they
 tune apart. Per species, each trait may optionally shift its **median** and tighten
 its **min/max caps** (deer Intelligence has a low median capped at 25).
@@ -173,20 +173,20 @@ the academic backing; the sim reads named axes.
 | Sharing ↔ Possessive (`Possessiveness`) | accept a mate already bonded to another? **(wired)** |
 
 **Decisions combine several axes** — this is the point. Hoard amount is a function
-of Greed alone (*"I want barely enough vs. a lot"*); **stealing** needs Greed
-**and** Deceit (*"since I want it, I take it from someone rather than get it
-legitimately"*). A greedy-but-honest creature over-hoards; a greedy-and-deceitful
+of Greed alone (_"I want barely enough vs. a lot"_); **stealing** needs Greed
+**and** Deceit (_"since I want it, I take it from someone rather than get it
+legitimately"_). A greedy-but-honest creature over-hoards; a greedy-and-deceitful
 one steals. That composition is what makes behaviour explainable in the inspect
 panel.
 
-**Prerequisite:** personality is the *weights* on a **utility-scored** decision.
+**Prerequisite:** personality is the _weights_ on a **utility-scored** decision.
 Today [`decision.ts`](../../src/sim/systems/decision.ts) is hard need-priority —
 personality does nothing there. The keystone work is turning decisions into
 "score several options, pick the best," after which these axes become the tilts
 that produce explainable behaviour. **Exception (already wired):** `Fidelity` and
-`Possessiveness` feed a *local* probabilistic choice in reproduction (mate
+`Possessiveness` feed a _local_ probabilistic choice in reproduction (mate
 selection), which needs no utility-decision refactor — see
-[pair-bonds-and-fidelity](../plans/pair-bonds-and-fidelity.md).
+[pair-bonds-and-fidelity](../plans/done/pair-bonds-and-fidelity.md).
 
 **Scale & distribution.** Each axis is `0..1`, drawn from the same bell-curve
 sampler as attributes but with its own knob set (`PERSONALITY_DISTRIBUTION`) and
@@ -226,7 +226,7 @@ parked idea in [ideas.md](../ideas.md).
 
 ## Dependency order (emergence per effort)
 
-1. **Attributes** — *wired* (Agility scales speed; shown in the inspect panel).
+1. **Attributes** — _wired_ (Agility scales speed; shown in the inspect panel).
 2. **Capacities** — plug `Sight`/`Moving` into existing systems; first
    "impaired creature struggles" story (body substrate can come later).
 3. **Utility-weighted decisions + Big Five** — the keystone; unlocks the

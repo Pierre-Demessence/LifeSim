@@ -7,7 +7,7 @@ src/
   config.ts            All tunable constants (map size, tick rate, needs, speeds).
   main.tsx             Browser entry: canvas, fixed-timestep loop, input, mounts the Preact UI; session holder rebuildable from a SetupConfig (New simulation).
   sim/                 Pure simulation — NO DOM. Unit-testable in isolation.
-    components.ts      Component defs (Position re-export, Needs slots, Brain, SpeciesId, Attributes, Life+Sex) + Action/NeedType + CreatureTag.
+    components.ts      Component defs (Position re-export, Needs slots, Brain, SpeciesId, Attributes, Personality, Bonds, KinMemory, Life+Sex) + Action/NeedType + CreatureTag.
     context.ts         SimContext handed to every system each tick (rng, lifeRng, mortality curves).
     species/           Species data (one file each): shared.ts (Species/NeedConfig/Satisfier + Repro/Life config schema + CORE_PLAN), human.ts, deer.ts, index.ts registry.
     traits.ts          Individual-depth taxonomy (schema only): capacities, bodyparts, attributes, personality, skills. Declared, not yet wired.
@@ -36,7 +36,7 @@ src/
     App.tsx            Root: Toolbar + WindowLayer with a Window per panel; shows the Setup overlay before/between runs.
     store.ts           @preact/signals live state (tick/pop/fps/speed/inspect/events) + panels open-state + setup (open + edited config).
     Toolbar.tsx        Fixed bar: speed + stats + one toggle per window + New simulation.
-    Charts.tsx         Population/Activity/Deaths/Pyramid Chart.js components + shared species dropdown (window bodies).
+    Charts.tsx         Population/Activity/Deaths/Pyramid/Personality Chart.js components + shared species dropdown (window bodies).
     GenealogyPanel.tsx SVG family-graph panel (pan/zoom, click-to-reroot) over genealogy-layout.ts. StatsPanel.tsx: per-species stats readout.
     Setup.tsx          Pre-game setup overlay: live map preview + generation/population sliders + presets + Start.
     persistence.ts     localStorage as ONE unversioned blob (lifesim.state): active setup config, named presets, panel open-state, window layouts. Resets to defaults if missing/corrupt (pre-prod — no migration).

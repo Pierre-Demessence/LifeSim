@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { BondsDef } from '../src/sim/components';
+import { BondsDef, KinMemoryDef, LifeDef, PositionDef } from '../src/sim/components';
 import { EventType } from '../src/sim/events';
 import { createSimulation } from '../src/sim/simulation';
 import { DEFAULT_SETUP } from '../src/sim/setup';
@@ -59,5 +59,44 @@ describe('pair bonds', () => {
     // multi-partner mothers confirm polygamy is still reachable.
     expect(remated).toBe(true);
     expect(multiPartner).toBe(true);
+  });
+
+  it('cohesion keeps bonded partners together and records kin sightings', () => {
+    const sim = createSimulation(cfg(1337, 600, 0));
+    for (let i = 0; i < 4000; i++)
+      sim.step();
+
+    const bonds = sim.world.getStore(BondsDef);
+    const positions = sim.world.getStore(PositionDef);
+    const kin = sim.world.getStore(KinMemoryDef);
+    const lifes = sim.world.getStore(LifeDef);
+
+    let kinSightings = 0;
+    for (const [, m] of kin)
+      kinSightings += m.size;
+
+    let pairSum = 0;
+    let pairs = 0;
+    for (const [id, set] of bonds) {
+      const p = positions.get(id);
+      if (!p)
+        continue;
+      for (const partner of set) {
+        if (partner <= id)
+          continue; // count each living pair once
+        const pp = positions.get(partner);
+        if (!pp || !lifes.get(partner))
+          continue;
+        pairSum += Math.hypot(pp.x - p.x, pp.y - p.y);
+        pairs += 1;
+      }
+    }
+
+    // Cohesion holds partners together: mean distance stays a small multiple of
+    // the comfort radius (≈9 on a 512-wide map), not the hundreds a random walk
+    // would scatter them to. Also proves sight is filling kin memory.
+    expect(kinSightings).toBeGreaterThan(0);
+    expect(pairs).toBeGreaterThan(0);
+    expect(pairSum / pairs).toBeLessThan(40);
   });
 });

@@ -28,6 +28,7 @@ export const HUMAN: Species = {
   sightRadius: SIGHT_RADIUS,
   sightEvery: SIGHT_SCAN_TICKS,
   shareRadius: SHARE_RADIUS,
+  cohesionComfort: 4,
   color: '#dcd0b0',
   needs: needs([
     { decay: THIRST_DECAY, seekAt: THIRST_SEEK, recover: DRINK_RATE, lethal: true, satisfier: Satisfier.DrinkAtWater },
