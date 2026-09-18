@@ -12,7 +12,7 @@
 // migration step only when the app ships (see docs/agent/README.md).
 
 import type { PanelId } from './store';
-import type { StorageLike } from '../winkit/types';
+import type { StorageLike } from '@pierre/winkit';
 import { DEFAULT_SETUP, type SetupConfig } from '../sim/setup';
 
 const STATE_KEY = 'lifesim.state';

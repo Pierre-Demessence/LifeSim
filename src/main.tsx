@@ -17,6 +17,7 @@ import { SPECIES } from './sim/species';
 import { App } from './ui/App';
 import { loadActiveConfig, saveActiveConfig } from './ui/persistence';
 import { clearEvents, panels, perfSnapshot, pushEvent, setPanel, setupConfig, setupOpen, uiGenealogyFocus, uiInspect, uiPopulation, uiSampleVersion, uiSpeed, uiTick } from './ui/store';
+import '@pierre/winkit/styles.css';
 import './ui/styles.css';
 
 const MIN_ZOOM = 0.5;

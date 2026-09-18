@@ -8,6 +8,7 @@
 | Tests | Vitest (node environment) | 4 |
 | Rendering | HTML5 Canvas 2D (hand-drawn; swappable) | — |
 | UI framework | Preact + `@preact/signals` (UI chrome only) | 10 |
+| Window UI | `@pierre/winkit` (local `file:` sibling; floating panels) | 0.1 |
 | Charts | Chart.js (canvas) | 4 |
 | Runtime target | Modern evergreen browsers (ES2023, DOM) | — |
 

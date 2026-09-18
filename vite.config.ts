@@ -1,9 +1,10 @@
 import { defineConfig } from 'vite';
 
-// The engine is a sibling folder consumed via a `file:` dependency whose
-// package `exports` point at TypeScript sources. `fs.allow: ['..']` lets Vite
-// serve those out-of-root files in dev; `optimizeDeps.exclude` skips esbuild
-// prebundling so the linked TS sources resolve through their subpath exports.
+// The engine and winkit are `file:` dependencies in sibling folders. The engine's
+// package `exports` point at TypeScript sources, so `optimizeDeps.exclude` skips
+// esbuild prebundling to let the linked TS sources resolve through their subpath
+// exports. `fs.allow: ['../..']` lets Vite serve those out-of-root files in dev,
+// reaching both `../Entity-Cornponent-System-Engine` and `../../Packages/winkit`.
 export default defineConfig({
   esbuild: {
     jsx: 'automatic',
@@ -11,7 +12,7 @@ export default defineConfig({
   },
   server: {
     port: 5180,
-    fs: { allow: ['..'] },
+    fs: { allow: ['../..'] },
   },
   optimizeDeps: {
     exclude: ['@pierre/ecs'],

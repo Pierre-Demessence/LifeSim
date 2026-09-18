@@ -30,8 +30,6 @@ src/
   metrics/
     collector.ts       Pure, DOM-free metrics: population/activity/deaths ring buffers + per-species pyramid/stats + event tally (headless-usable).
     genealogy.ts       Pure, DOM-free family-tree registry: a permanent Person record per creature (parents/children/attributes/death), fed by born/died events.
-  winkit/              Standalone Preact window lib (drag/resize/minimize/close/persist) — no LifeSim coupling.
-    WindowLayer.tsx    Click-through container + z-order. Window.tsx: a floating panel. index.ts: barrel. README.md.
   ui/                  Preact UI chrome (toolbar, windows, charts) — DOM only; never renders the world.
     App.tsx            Root: Toolbar + WindowLayer with a Window per panel; shows the Setup overlay before/between runs.
     store.ts           @preact/signals live state (tick/pop/fps/speed/inspect/events) + panels open-state + setup (open + edited config).

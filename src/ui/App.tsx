@@ -3,7 +3,7 @@ import type { Genealogy } from '../metrics/genealogy';
 import type { SetupConfig } from '../sim/setup';
 import type { Simulation } from '../sim/simulation';
 
-import { Window, WindowLayer } from '../winkit';
+import { Window, WindowLayer } from '@pierre/winkit';
 import { ActivityChart, DeathsChart, PersonalityChart, PopulationChart, PyramidChart } from './Charts';
 import { EventTicker } from './EventTicker';
 import { GenealogyPanel } from './GenealogyPanel';

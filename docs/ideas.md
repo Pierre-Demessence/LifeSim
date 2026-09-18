@@ -108,7 +108,7 @@ What remains here is the *behavioural* depth on top of that substrate.
 
 ## Tooling & dev
 
-- [x] **Movable window UI (winkit)** — reusable Preact window lib (drag / resize / minimize / close / persisted layout) that hosts the panels; app-agnostic, extraction-ready.
+- [x] **Movable window UI (winkit)** — reusable Preact window lib (drag / resize / minimize / close / persisted layout) that hosts the panels; app-agnostic, extracted to the `@pierre/winkit` package and consumed as a dependency.
 - [x] **Runtime map tuning** — delivered as the **setup screen**: a pre-game panel of sliders over the world-generation knobs (seed, biome scale, sea level, mountain level, beach band, rivers, latitude temperature, island falloff, map size) and starting populations, with a **live map preview**, named presets, and localStorage persistence (the chosen config is saved and the map rebuilt on reload — the recipe, not the map). A **New simulation** button returns to it.
 
 ## Coordination techniques (implementation)
