@@ -33,8 +33,12 @@ direction.
 - **No spatial index in M1:** positions are mutated directly on the store, NOT
   via `world.move`. Enabling `world.enableSpatial` later REQUIRES switching
   movement to `world.move`, or the index goes stale.
-- **Deferred destroy:** `world.queueDestroy(id)` + `world.endOfTick()` flush.
-  Never read a live `.size` mid-tick for a budget/cap (known engine trap).
+- **Single death path:** kill creatures only via `killCreature` (`src/sim/kill.ts`),
+  never a bare `world.queueDestroy`. It dedupes per tick via `ctx.dying`, detaches
+  the dead from partners' `Bonds` and starts their grief. Bonds stay symmetric
+  (`addBond` links and evicts both sides), so they hold only living ids. Dying creatures stay in stores until `world.endOfTick()`; later systems
+  must skip `ctx.dying`. Never read a live `.size` mid-tick for a budget/cap
+  (known engine trap).
 
 ## Invariants
 

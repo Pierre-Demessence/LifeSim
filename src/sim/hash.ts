@@ -2,12 +2,20 @@ import type { EcsWorld } from '@pierre/ecs';
 
 import type { FoodLayer } from './food';
 
-import { AttributesDef, BondsDef, BrainDef, KinMemoryDef, LifeDef, NEED_COUNT, NeedsDef, PersonalityDef, PositionDef } from './components';
+import { AttributesDef, BondsDef, BrainDef, KinMemoryDef, LifeDef, MemoryDef, NEED_COUNT, NeedsDef, PersonalityDef, PositionDef } from './components';
 import { ATTRIBUTE_COUNT, PERSONALITY_COUNT } from './traits';
 
 function mix(h: number, v: number): number {
   h ^= v | 0;
   return Math.imul(h, 0x01000193) | 0;
+}
+
+/** Mix a tile set in sorted order, so the hash is independent of insertion order. */
+function mixTiles(h: number, tiles: ReadonlySet<number>): number {
+  h = mix(h, tiles.size);
+  for (const t of [...tiles].sort((a, b) => a - b))
+    h = mix(h, t);
+  return h;
 }
 
 /**
@@ -24,6 +32,7 @@ export function computeStateHash(world: EcsWorld, food?: FoodLayer): number {
   const bonds = world.getStore(BondsDef);
   const kinMemory = world.getStore(KinMemoryDef);
   const lifes = world.getStore(LifeDef);
+  const memories = world.getStore(MemoryDef);
   const ids = [...brains.keys()].sort((a, b) => a - b);
 
   let h = 0x811C9DC5 | 0;
@@ -38,6 +47,15 @@ export function computeStateHash(world: EcsWorld, food?: FoodLayer): number {
       h = mix(h, Math.round(n[k] * 100));
     h = mix(h, b.action);
     h = mix(h, b.activeNeed);
+    h = mix(h, b.goalTile);
+    h = mix(h, Math.round(b.targetX * 100));
+    h = mix(h, Math.round(b.targetY * 100));
+    h = mix(h, b.sinceEmptyTicks);
+    const mem = memories.get(id);
+    if (mem) {
+      h = mixTiles(h, mem.water);
+      h = mixTiles(h, mem.food);
+    }
     const a = attributes.get(id);
     if (a)
       for (let k = 0; k < ATTRIBUTE_COUNT; k++)

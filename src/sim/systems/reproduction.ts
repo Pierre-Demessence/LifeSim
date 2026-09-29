@@ -22,13 +22,15 @@ import { ATTRIBUTE_COUNT, ATTRIBUTE_MAX, ATTRIBUTE_MIN, Personality, type Person
  * female near a well-fed mature male conceives (offspring count via Hellin's
  * law); after the species' gestation she bears the young near herself and enters
  * a post-birth cooldown. Conception attempts are staggered by id; a pregnancy is
- * resolved the tick it comes to term. Deterministic: the id set is snapshotted
+ * resolved the tick it comes to term. Runs after both death systems so a
+ * creature dying this tick neither breeds nor is chosen as a mate (a mother
+ * dying at term loses the pregnancy). Deterministic: the id set is snapshotted
  * before spawning (births add entities), iterated ascending, and all randomness
  * flows through `ctx.lifeRng`.
  */
 export const reproductionSystem: SchedulableSystem<SimContext> = {
   name: 'reproduction',
-  runAfter: ['recover'],
+  runAfter: ['mortality'],
   run(ctx) {
     const lifes = ctx.world.getStore(LifeDef);
     const speciesIds = ctx.world.getStore(SpeciesIdDef);
@@ -44,15 +46,20 @@ export const reproductionSystem: SchedulableSystem<SimContext> = {
     // relies on), so the snapshot is order-stable across identical runs without an
     // explicit sort. Determinism is covered by test/lifecycle.test.ts.
     const ids = [...lifes.keys()];
+    // Population budget: counted once (queued destroys stay in the live size
+    // until end-of-tick, so subtract this tick's deaths), then advanced by the
+    // births this pass adds.
+    let population = creatures.size - ctx.dying.size;
     for (const id of ids) {
       const life = lifes.get(id);
-      if (!life)
+      if (!life || ctx.dying.has(id))
         continue;
       const sid = speciesIds.get(id)!;
       const species = SPECIES[sid];
 
       // 1) A pregnancy that has reached term: bear the young now.
       if (life.pregnantUntilTick >= 0 && ctx.tick >= life.pregnantUntilTick) {
+        population += life.pendingOffspring;
         giveBirth(ctx, id, life, sid, species);
         continue;
       }
@@ -60,27 +67,16 @@ export const reproductionSystem: SchedulableSystem<SimContext> = {
       // 2) Conception (females initiate; staggered to spread the mate query).
       if ((ctx.tick + id) % REPRO_CHECK_TICKS !== 0)
         continue;
-      if (creatures.size >= MAX_POPULATION)
+      if (population >= MAX_POPULATION)
         continue;
       const ageYears = (ctx.tick - life.birthTick) / TICKS_PER_YEAR;
       if (!fertileFemale(life, ageYears, species, ctx.tick, needsStore.get(id)!))
         continue;
 
-      // Prune bonds whose partner has died; a fresh loss starts grieving (which
-      // blocks forming a *new* bond, not re-mating with a surviving partner).
+      // Bonds are symmetric (see addBond), so a death detaches itself from every
+      // partner and starts their grief (see kill.ts): only living ids remain.
       const bonds = bondsStore.get(id)!;
-      let livingBond = false;
-      let lostOne = false;
-      for (const bId of [...bonds]) {
-        if (lifes.get(bId))
-          livingBond = true;
-        else {
-          bonds.delete(bId);
-          lostOne = true;
-        }
-      }
-      if (lostOne && ctx.tick >= life.grievingUntilTick)
-        life.grievingUntilTick = ctx.tick + daysToTicks(species.repro.grievingDays ?? 0);
+      const livingBond = bonds.size > 0;
 
       // Prefer re-mating with a reachable existing partner (any Fidelity).
       let mate = findBondedMate(ctx, id, sid, species, bonds);
@@ -121,8 +117,7 @@ export const reproductionSystem: SchedulableSystem<SimContext> = {
       life.pendingOffspring = hellinCount(ctx.lifeRng, species.repro.twinRate);
       life.mateId = mate;
       if (newBond) {
-        addBond(bonds, mate);
-        addBond(bondsStore.get(mate)!, id);
+        addBond(bondsStore, id, mate);
         const p = positions.get(id)!;
         ctx.events.push({ type: EventType.Bonded, entity: id, tick: ctx.tick, x: p.x, y: p.y, partner: mate });
       }
@@ -174,7 +169,7 @@ function findMate(ctx: SimContext, femaleId: EntityId, sid: number, species: Spe
   let mate = -1;
   let bestD = Infinity;
   for (const other of ctx.world.spatial.queryRect({ x: p.x - r, y: p.y - r }, { x: p.x + r, y: p.y + r })) {
-    if (other === femaleId || speciesIds.get(other) !== sid)
+    if (other === femaleId || speciesIds.get(other) !== sid || ctx.dying.has(other))
       continue;
     const ol = lifes.get(other)!;
     if (ol.sex !== Sex.Male)
@@ -212,7 +207,7 @@ function findBondedMate(ctx: SimContext, femaleId: EntityId, sid: number, specie
   let bestD = Infinity;
   for (const otherId of bonds) {
     const ol = lifes.get(otherId);
-    if (!ol || ol.sex !== Sex.Male || speciesIds.get(otherId) !== sid)
+    if (!ol || ol.sex !== Sex.Male || speciesIds.get(otherId) !== sid || ctx.dying.has(otherId))
       continue;
     const oAge = (ctx.tick - ol.birthTick) / TICKS_PER_YEAR;
     if (oAge < species.repro.maturityYears)
@@ -242,14 +237,26 @@ function isBondedToAnother(bonds: Set<number>, exceptId: EntityId, lifes: { get(
   return false;
 }
 
-/** Record a partner, evicting the oldest bond once past BOND_MAX. */
-function addBond(bonds: Set<number>, partnerId: EntityId): void {
+/**
+ * Bond two creatures, evicting each side's oldest bond once past BOND_MAX.
+ * Eviction detaches both sides, keeping bonds symmetric — which is what lets
+ * `killCreature` clean up a death by walking only the dead creature's own set.
+ */
+export function addBond(store: { get(id: number): Set<number> | undefined }, a: EntityId, b: EntityId): void {
+  link(store, a, b);
+  link(store, b, a);
+}
+
+function link(store: { get(id: number): Set<number> | undefined }, owner: EntityId, partnerId: EntityId): void {
+  const bonds = store.get(owner)!;
   if (bonds.has(partnerId))
     return;
   if (bonds.size >= BOND_MAX) {
     const oldest = bonds.values().next().value;
-    if (oldest !== undefined)
+    if (oldest !== undefined) {
       bonds.delete(oldest);
+      store.get(oldest)?.delete(owner);
+    }
   }
   bonds.add(partnerId);
 }

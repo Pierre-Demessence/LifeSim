@@ -203,6 +203,7 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
     food,
     mortality,
     events: [],
+    dying: new Set(),
     tick: 0,
   };
 
@@ -217,6 +218,7 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
     },
     step() {
       ctx.events.length = 0;
+      ctx.dying.clear();
       scheduler.run(ctx);
       world.endOfTick();
       ctx.tick += 1;

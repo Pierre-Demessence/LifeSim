@@ -21,6 +21,9 @@ export interface SimContext {
   readonly mortality: readonly GompertzParams[];
   /** Events raised this tick; cleared at the start of each step. */
   readonly events: SimEvent[];
+  /** Creatures killed this tick (still in the stores until end-of-tick); cleared
+   * at the start of each step. See `kill.ts`. */
+  readonly dying: Set<number>;
   /** Monotonic tick counter; incremented after each step. */
   tick: number;
 }

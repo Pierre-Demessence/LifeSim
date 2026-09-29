@@ -8,12 +8,13 @@ src/
   main.tsx             Browser entry: canvas, fixed-timestep loop, input, mounts the Preact UI; session holder rebuildable from a SetupConfig (New simulation).
   sim/                 Pure simulation — NO DOM. Unit-testable in isolation.
     components.ts      Component defs (Position re-export, Needs slots, Brain, SpeciesId, Attributes, Personality, Bonds, KinMemory, Life+Sex) + Action/NeedType + CreatureTag.
-    context.ts         SimContext handed to every system each tick (rng, lifeRng, mortality curves).
+    context.ts         SimContext handed to every system each tick (rng, lifeRng, mortality curves, this tick's dying set).
     species/           Species data (one file each): shared.ts (Species/NeedConfig/Satisfier + Repro/Life config schema + CORE_PLAN), human.ts, deer.ts, index.ts registry.
     traits.ts          Individual-depth taxonomy (schema only): capacities, bodyparts, attributes, personality, skills. Declared, not yet wired.
     distribution.ts    Trait sampling maths (bell curve, inverse-normal CDF) + Gompertz mortality fit/hazard + Hellin multiples; pure, seeded.
     life.ts            Life-cycle helpers: age-in-years, life stage, day/year→tick conversions (pure).
-    events.ts          Domain events (died/ate/drank/born) raised deterministically each tick.
+    events.ts          Domain events (died/ate/drank/born/bonded) raised deterministically each tick.
+    kill.ts            killCreature(ctx, id, cause): the single death path (dedupes per tick, detaches bonds + starts partner grief, queues destroy, emits Died).
     noise.ts           Deterministic value noise + fBm (chunk-ready, pure).
     map.ts             Biomes + elevation/temperature/moisture fields, world generation from GenParams, dimension-parametrized tile helpers.
     setup.ts           SetupConfig / GenParams + DEFAULT_SETUP: the runtime-tunable map + starting-population knobs (mirrors config.ts defaults).
@@ -63,9 +64,12 @@ docs/
 - **Components** are hand-defined `ComponentDef`s (passthrough serialize) and
   registered in `createSimulation`. In-place mutation of component values is
   used in hot loops for performance (save/load is not yet wired).
-- **Deferred destruction.** Kill entities with `world.queueDestroy(id)`;
-  `simulation.step()` flushes via `world.endOfTick()`. Never read a live
-  `.size` mid-tick for a budget.
+- **Single death path.** Kill a creature only via `killCreature` (`sim/kill.ts`):
+  it marks it in `ctx.dying`, detaches its bonds, queues the destroy
+  (`simulation.step()` flushes via `world.endOfTick()`), and emits one `Died`.
+  Killed creatures stay in the stores until end-of-tick, so systems that act
+  after the death systems (`death` → `mortality` → `reproduction`) skip ids in
+  `ctx.dying`. Never read a live `.size` mid-tick for a budget.
 - **No spatial index yet.** Creature positions are mutated directly on the store
   (not via `world.move`), and click-selection is a linear scan. If a spatial
   index is enabled later, movement must switch to `world.move`.
