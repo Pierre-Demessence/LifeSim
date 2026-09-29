@@ -8,10 +8,11 @@ observe-and-nudge sandboxes like **WorldBox** and **Ages of Conflict**, with the
 spirit of Dawn of Man. See [docs/vision.md](docs/vision.md) for the full
 direction.
 
-The current build (Milestones 1–2) is the survival substrate: a terrain map with
-a population of agents that wander, get thirsty/hungry/tired, walk to water and
-forage bushes, rest, and die if a need bottoms out — all deterministic and
-observable.
+The current build is the survival and generations substrate: a generated biome
+map where humans and deer get thirsty, hungry and tired, find water and food by
+what they have seen and been told, pair up, breed, age and die, leaving a family
+tree behind. It is deterministic per seed and observable through charts, an
+inspector and a genealogy graph. See [docs/features.md](docs/features.md).
 
 ## Quick start
 
@@ -27,12 +28,14 @@ sibling folder `../Entity-Cornponent-System-Engine`.
 
 ## Controls
 
-- **Drag** to pan · **Scroll** to zoom · **Click** an agent to inspect it.
-- **Pause / 1× / Fast** buttons control simulation speed (rendering is
-  independent).
+- **Drag** to pan · **Scroll** to zoom · **Click** a creature to inspect it (and
+  focus the family graph on it).
+- **Pause / 1× / 5×–500×** buttons control simulation speed (rendering is
+  independent). **New simulation** returns to the setup screen.
 
-Agent square colours: white/olive = idle/wander, cyan = seeking water,
-blue = drinking, yellow = resting.
+Creature squares are coloured by species (pale = human, brown = deer) and grow
+with age. The inspected creature is outlined in red, with its remembered water
+(blue) and food (green) tiles and lines to its partners.
 
 ## Documentation
 

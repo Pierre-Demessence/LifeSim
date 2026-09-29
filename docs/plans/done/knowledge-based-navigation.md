@@ -1,18 +1,21 @@
 # Step 3 — Knowledge-based navigation & spatial infrastructure
 
-Status: **Layer 1 built** (spatial index; tsc clean, 25/25 tests incl. determinism,
-build OK, peer-reviewed LGTM) — awaiting Pierre's playtest. Layers 2–3 planned.
+Status: **done** — Layers 1 (spatial index) and 2a/2b (field of view, bounded
+memory, proximity sharing) built, tested and peer-reviewed. Layer 3
+is deferred: obstacle routing lives in [roadmap](../../roadmap.md) step 7, and
+directed exploration plus towns-as-sharing-entities in
+[ideas.md](../../ideas.md).
 
-Realizes roadmap [step 3](../roadmap.md) and its **spatial-index + A\* gate**,
-and the **no-omniscience rule** from [vision.md](../vision.md). Today navigation
+Realizes roadmap [step 3](../../roadmap.md) and its **spatial-index + A\* gate**,
+and the **no-omniscience rule** from [vision.md](../../vision.md). Today navigation
 is omniscient: a thirsty creature instantly knows the nearest water via a
 map-wide flow-field, and food is found by re-flooding the **whole map** every
 few ticks. This work replaces that with *creatures navigating off what they have
 personally seen and remembered*, and lays the spatial plumbing the social layer
 will later need.
 
-The [creature-core work](done/tier-a-creature-core.md) already left the hook: the
-`Seek` branch in [movement.ts](../../src/sim/systems/movement.ts) routes through
+The [creature-core work](tier-a-creature-core.md) already left the hook: the
+`Seek` branch in [movement.ts](../../../src/sim/systems/movement.ts) routes through
 a per-species **satisfier**, so swapping omniscient targets for
 remembered-target navigation is a contained change, not a rewrite.
 
@@ -87,14 +90,15 @@ later social layer.*
 *Visible change: creatures explore, discover, cluster toward found resources,
 sometimes make futile trips; you can watch one individual's knowledge.*
 
-### Layer 3 — Terrain memory + A\* for moving targets (deferred, hook only)
+### Layer 3 — Terrain memory + A\* for moving targets (deferred, not in this plan)
 
-- [ ] Leave a clean seam; do **not** build now.
-- [ ] Per-**team** discovered-terrain map (remembered as last seen) as the input
-      to obstacle-routing.
-- [ ] A\* (with a per-tick path budget + cache) for routing to a *single moving*
-      target (fleeing prey, a chosen enemy) — built with **animals (step 7)**,
-      the real trigger. Add JPS only if profiling shows A\* is hot.
+Tracked in [roadmap](../../roadmap.md) step 7, which introduces the first moving
+target:
+
+- Per-**team** discovered-terrain map (remembered as last seen) as the input to
+  obstacle-routing.
+- A\* (with a per-tick path budget + cache) for routing to a *single moving*
+  target (fleeing prey, a chosen enemy). JPS only if profiling shows A\* is hot.
 
 ---
 
@@ -123,6 +127,9 @@ sometimes make futile trips; you can watch one individual's knowledge.*
 ---
 
 ## Open questions (to settle during the write-up / build)
+
+Exploration strategy and starvation tuning remain open; they are deferred to
+the *Directed exploration* entry in [ideas.md](../../ideas.md).
 
 - **Exploration strategy**: random directed wander, head toward the nearest
   unexplored frontier, or a cheap curiosity heuristic? Affects starvation risk.

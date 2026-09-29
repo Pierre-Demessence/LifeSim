@@ -28,8 +28,8 @@ unchecked item is what's next. Done items also appear in
     type / amount / regrow + room for temperature) before food, temperature, or
     animals read it.
 - [x] **2. Creature core (the "robust agent" work)** *(substrate)* — a creature is
-  an ECS entity: position + movement + needs + health + a decision system (utility
-  AI), where a **species is a bundle of data, not a hardcoded class.**
+  an ECS entity: position + movement + needs + health + a need-priority decision
+  system, where a **species is a bundle of data, not a hardcoded class.**
   - **Gate — unified creature model:** people and animals share the same substrate
     (movement, needs, pathfinding, death) and differ by *components / parameters*
     (diet, need-set, action-set, speed, a species tag). Species-specific behaviour
@@ -38,17 +38,14 @@ unchecked item is what's next. Done items also appear in
   - **Habit — emit events** *(done)*: systems raise events ("died", "ate", "born")
     from the start, so the chronicle and statistics can hook in later without a
     retrofit.
-- [ ] **3. Pathfinding & spatial infrastructure** *(plumbing)* — shared flow-fields
-  for shared goals (water, food) are the cheap backbone *(in place)*; the moving-
-  target / knowledge-based navigation work below is what remains.
-  - **Gate — spatial index + A\*:** decide *when* to enable a spatial index and A\*
-    for single *moving* targets (fleeing prey, a chosen enemy). It is the
-    prerequisite for animals and for neighbour-queries (relationships, herding),
-    and enabling it changes how movement writes to the world. **Likely
-    direction:** knowledge-based navigation — creatures head for *discovered*
-    targets (field-of-view + a shared team map feed the flow-field's sources)
-    rather than an omniscient global search. See the no-omniscience rule in
-    [vision.md](vision.md) and the field-of-view mechanic in [ideas.md](ideas.md).
+- [x] **3. Spatial infrastructure & knowledge-based navigation** *(plumbing)* — a
+  spatial hash grid over creature positions (neighbour queries for sharing, mate
+  search, selection) and **no-omniscience navigation**: creatures see resources
+  within a sight radius, remember the nearest (bounded), share memories with
+  nearby same-species creatures, and head for what they remember — exploring
+  when they know nothing. See the no-omniscience rule in [vision.md](vision.md).
+  Obstacle routing (A\* + per-team terrain memory) has no consumer yet and rides
+  step 7.
 - [x] **4. Reproduction, aging, life-cycle** *(plumbing)* — sexed proximity
   two-parent reproduction with gestation and trait **inheritance** (both parents
   blended + mutated); aging on a clock decoupled from metabolism (age in years),
@@ -64,9 +61,12 @@ unchecked item is what's next. Done items also appear in
 - [ ] **6. Richer resources** *(environment)* — promote the tile-resources worth
   watching into entities (trees that grow, bushes that fruit), guided by the
   observability rule.
-- [ ] **7. Animals** *(ecosystem)* — herbivores that graze first, then
-  predators/prey (fleeing needs the A\* from step 3), then herding. All ride the
-  creature core from step 2 as parametrized species.
+- [ ] **7. Animals** *(ecosystem)* — herbivores that graze first (a proof deer
+  exists), then predators/prey, then herding. All ride the creature core from
+  step 2 as parametrized species. Predator/prey brings the first *moving*
+  target, so it also brings obstacle routing: A\* with a per-tick path budget +
+  cache (JPS only if profiling says so), fed by a **per-team** remembered-terrain
+  map (remembered as last seen; per-individual terrain memory does not scale).
 - [ ] **8. Social & emergent layer** *(the vision payoff)* — built on robust agents
   (step 2) and generations (step 4). The per-individual data it rides on
   (bodyparts→capacities, attributes, personality axes, skills) is already declared
@@ -74,7 +74,9 @@ unchecked item is what's next. Done items also appear in
   **keystone** is upgrading the decision system from hard need-priority to
   utility-weighted scoring, so personality becomes the tilts that make behaviour
   explainable. Each item is specced from [ideas.md](ideas.md), in roughly this
-  order:
+  order. Item 1 is started: persistent pair bonds governed by the first wired
+  personality axes (Fidelity, Possessiveness), kin cohesion, close-kin
+  avoidance, and a genealogy graph.
   1. Relationships / opinions → families.
   2. Tribes → leadership → group goals.
   3. Economy: roles, sharing vs. hoarding, stockpiles.
@@ -92,10 +94,10 @@ unchecked item is what's next. Done items also appear in
 - [x] **Unified creature model** (people + animals = one substrate, different
   components) — before step 7 (animals). *(Decided: species = data record; generic
   systems.)*
-- [ ] **Spatial index + A\* timing** — before steps 7 (animals) and 8
-  (neighbour-query social). Likely realized as knowledge-based navigation
-  (field-of-view + a shared team map feeding the flow-field), per the
-  no-omniscience rule.
+- [x] **Spatial index + A\* timing** — before steps 7 (animals) and 8
+  (neighbour-query social). *(Decided: spatial index on from the start, movement
+  via `world.move`; navigation is knowledge-based per the no-omniscience rule;
+  A\* waits for the first moving target in step 7.)*
 
 ## Parked (pull in when it bites)
 
@@ -104,5 +106,7 @@ unchecked item is what's next. Done items also appear in
   Config-level first, runtime later. See
   [design/creature-data.md](design/creature-data.md).
 - **Save/load & serialization** — none yet; matters once a run is worth keeping.
+  Set/Map-valued components (`Memory`, `Bonds`, `KinMemory`) need real
+  serializers first.
 - **Simulation LOD / performance** — coarse-simulate distant agents; only when agent
   counts actually hurt.

@@ -4,8 +4,8 @@ import { type AttributeId, type BodyPlan, PartType, type PersonalityId, type Tra
 
 /**
  * How a need is satisfied — the data-driven action-set. `Seek`-type satisfiers
- * route via a flow-field / target; in-place ones recover where the creature
- * stands. New diets (hunt prey, etc.) are added here as new strategies.
+ * steer toward a remembered target or suitable ground (see movement.ts);
+ * in-place ones recover where the creature stands. New diets (hunt prey, etc.) are added here as new strategies.
  */
 export const Satisfier = {
   None: 0,
