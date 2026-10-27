@@ -30,7 +30,7 @@ export const shareSystem: SchedulableSystem<SimContext> = {
     const kinStore = ctx.world.getStore(KinMemoryDef);
     const bondsStore = ctx.world.getStore(BondsDef);
     const lifes = ctx.world.getStore(LifeDef);
-    const spatial = ctx.world.spatial;
+    const spatial = ctx.spatial;
     const w = ctx.terrain.w;
     const partners: EntityId[] = [];
 
@@ -77,7 +77,7 @@ export const shareSystem: SchedulableSystem<SimContext> = {
 };
 
 /** Does this creature track `tid` (a bonded partner or a parent)? */
-function tracks(bonds: ReadonlySet<number>, life: Life, tid: number): boolean {
+function tracks(bonds: ReadonlySet<EntityId>, life: Life, tid: EntityId): boolean {
   return bonds.has(tid) || tid === life.motherId || tid === life.fatherId;
 }
 
@@ -87,7 +87,7 @@ function tracks(bonds: ReadonlySet<number>, life: Life, tid: number): boolean {
  * only — a creature that already knows where its kin is keeps its own sighting.
  * Deterministic: Maps iterate in insertion order.
  */
-function gossipKin(kinA: KinMemory, kinB: KinMemory, bondsA: ReadonlySet<number>, lifeA: Life, bondsB: ReadonlySet<number>, lifeB: Life): void {
+function gossipKin(kinA: KinMemory, kinB: KinMemory, bondsA: ReadonlySet<EntityId>, lifeA: Life, bondsB: ReadonlySet<EntityId>, lifeB: Life): void {
   for (const [tid, tile] of kinA) {
     if (!kinB.has(tid) && tracks(bondsB, lifeB, tid))
       kinB.set(tid, tile);

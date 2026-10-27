@@ -1,4 +1,5 @@
 import type { ComponentDef, TagDef } from '@pierre/ecs/component-store';
+import type { EntityId } from '@pierre/ecs/entity-id';
 
 import { PositionDef } from '@pierre/ecs/modules/transform';
 
@@ -117,7 +118,10 @@ export const PersonalityDef: ComponentDef<Personalities> = {
  * partner and cohesion steers toward one's last-known position. Insertion order
  * is stable, so eviction (oldest-first) and the state hash stay deterministic.
  */
-export type Bonds = Set<number>;
+export type Bonds = Set<EntityId>;
+
+/** An entity reference that may be absent: `-1` means none (no mate, founder). */
+export type MaybeEntityId = EntityId | -1;
 
 export const BondsDef: ComponentDef<Bonds> = {
   name: 'bonds',
@@ -132,7 +136,7 @@ export const BondsDef: ComponentDef<Bonds> = {
  * idle creature toward the nearest one. Maps a tracked id to a tile index. No
  * omniscience: a stale entry is corrected the next time that individual is seen.
  */
-export type KinMemory = Map<number, number>;
+export type KinMemory = Map<EntityId, number>;
 
 export const KinMemoryDef: ComponentDef<KinMemory> = {
   name: 'kinMemory',
@@ -164,10 +168,10 @@ export interface Life {
   /** Offspring to bear at term (rolled at conception). */
   pendingOffspring: number;
   /** Father of the current pregnancy, or -1. */
-  mateId: number;
+  mateId: MaybeEntityId;
   /** Parents, or -1 for a founder — read by reproduction to avoid close-kin mating. */
-  motherId: number;
-  fatherId: number;
+  motherId: MaybeEntityId;
+  fatherId: MaybeEntityId;
   /** Earliest tick this creature will form a *new* bond after a partner died,
    * or -1 when not grieving. Suppresses new bonds, not re-mating with survivors. */
   grievingUntilTick: number;

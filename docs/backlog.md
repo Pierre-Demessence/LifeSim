@@ -9,7 +9,6 @@ viewer can see. Tags name the roadmap milestone an item feeds.
 
 ## Bugs
 
-- B1 Tests and build fail against the current engine: the engine's `enableSpatial` returns the index and `world.spatial` no longer exists, so every `world.spatial.queryRect` caller throws (29 tests); `tsc` also rejects plain numbers where the engine's branded `EntityId` is expected (`test/pair-bonds.test.ts`).
 - B56 Missing test: a widowed creature re-pairs once its grieving span ends (`test/pair-bonds.test.ts`, `grievingUntilTick`).
 
 ## Progression & tech

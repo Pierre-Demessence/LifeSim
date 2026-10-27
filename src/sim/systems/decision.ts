@@ -1,7 +1,8 @@
+import type { EntityId } from '@pierre/ecs/entity-id';
 import type { SchedulableSystem } from '@pierre/ecs/scheduler';
 import type { RandomFn } from '@pierre/ecs/modules/rng';
 
-import type { Brain, KinMemory, Life } from '../components';
+import type { Brain, KinMemory, Life, MaybeEntityId } from '../components';
 import type { SimContext } from '../context';
 import type { WorldMap } from '../map';
 import type { Species } from '../species';
@@ -112,7 +113,7 @@ function cohesionTarget(
   b: Brain,
   p: { x: number; y: number },
   species: Species,
-  bonds: ReadonlySet<number>,
+  bonds: ReadonlySet<EntityId>,
   kin: KinMemory,
   life: Life,
   tick: number,
@@ -125,8 +126,8 @@ function cohesionTarget(
   let bestTile = -1;
   let bestD = Infinity;
   let bestId = -1;
-  const consider = (tid: number): void => {
-    if (tid < 0)
+  const consider = (tid: MaybeEntityId): void => {
+    if (tid === -1)
       return;
     const ti = kin.get(tid);
     if (ti === undefined)

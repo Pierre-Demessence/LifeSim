@@ -140,13 +140,18 @@ function wanderStep(
     pickWanderTarget(b, p.x, p.y, radius, terrain, rng);
 }
 
+/** Reused argument for `world.move`, which copies its fields, so a step allocates nothing. */
+const moveTarget = { x: 0, y: 0 };
+
 /** Move by `(mx, my)` via `world.move` (keeps the spatial index in sync); false if the target tile is impassable. */
 function stepBy(world: EcsWorld, id: EntityId, p: { x: number; y: number }, mx: number, my: number, terrain: WorldMap): boolean {
   const nx = p.x + mx;
   const ny = p.y + my;
   if (!isPassable(terrain, Math.floor(nx), Math.floor(ny)))
     return false;
-  world.move(id, nx, ny);
+  moveTarget.x = nx;
+  moveTarget.y = ny;
+  world.move(PositionDef, id, moveTarget);
   return true;
 }
 

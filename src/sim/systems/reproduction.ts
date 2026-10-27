@@ -2,7 +2,7 @@ import type { EntityId } from '@pierre/ecs/entity-id';
 import type { SchedulableSystem } from '@pierre/ecs/scheduler';
 
 import type { SimContext } from '../context';
-import type { Life, SexId } from '../components';
+import type { Life, MaybeEntityId, SexId } from '../components';
 import type { Species } from '../species';
 
 import { clamp } from '@pierre/ecs/modules/math';
@@ -81,7 +81,7 @@ export const reproductionSystem: SchedulableSystem<SimContext> = {
       // Prefer re-mating with a reachable existing partner (any Fidelity).
       let mate = findBondedMate(ctx, id, sid, species, bonds);
       let newBond = false;
-      if (mate < 0) {
+      if (mate === -1) {
         // No partner in reach: forming a *new* bond is gated by grief + Fidelity.
         if (ctx.tick < life.grievingUntilTick)
           continue;
@@ -93,7 +93,7 @@ export const reproductionSystem: SchedulableSystem<SimContext> = {
             continue;
         }
         const cand = findMate(ctx, id, sid, species);
-        if (cand < 0)
+        if (cand === -1)
           continue;
         // Possessiveness: reject a male already bonded to someone else. Either a
         // possessive female or a faithful taken male can veto (noisy-OR).
@@ -158,7 +158,7 @@ function fertileFemale(life: Life, ageYears: number, species: Species, tick: num
 
 /** Nearest fertile male of the same species within the reproduction radius;
  * ties broken by lower id so the choice is iteration-order independent. */
-function findMate(ctx: SimContext, femaleId: EntityId, sid: number, species: Species): number {
+function findMate(ctx: SimContext, femaleId: EntityId, sid: number, species: Species): MaybeEntityId {
   const positions = ctx.world.getStore(PositionDef);
   const speciesIds = ctx.world.getStore(SpeciesIdDef);
   const lifes = ctx.world.getStore(LifeDef);
@@ -166,9 +166,9 @@ function findMate(ctx: SimContext, femaleId: EntityId, sid: number, species: Spe
   const p = positions.get(femaleId)!;
   const r = REPRO_RADIUS;
   const r2 = r * r;
-  let mate = -1;
+  let mate: MaybeEntityId = -1;
   let bestD = Infinity;
-  for (const other of ctx.world.spatial.queryRect({ x: p.x - r, y: p.y - r }, { x: p.x + r, y: p.y + r })) {
+  for (const other of ctx.spatial.queryRect({ x: p.x - r, y: p.y - r }, { x: p.x + r, y: p.y + r })) {
     if (other === femaleId || speciesIds.get(other) !== sid || ctx.dying.has(other))
       continue;
     const ol = lifes.get(other)!;
@@ -196,14 +196,14 @@ function findMate(ctx: SimContext, femaleId: EntityId, sid: number, species: Spe
 /** Nearest reachable eligible partner from the creature's bond set, or -1;
  * ties broken by lower id. Lets an established (or harem) partner be preferred
  * over forming a new bond. */
-function findBondedMate(ctx: SimContext, femaleId: EntityId, sid: number, species: Species, bonds: Set<number>): number {
+function findBondedMate(ctx: SimContext, femaleId: EntityId, sid: number, species: Species, bonds: Set<EntityId>): MaybeEntityId {
   const positions = ctx.world.getStore(PositionDef);
   const speciesIds = ctx.world.getStore(SpeciesIdDef);
   const lifes = ctx.world.getStore(LifeDef);
   const needsStore = ctx.world.getStore(NeedsDef);
   const p = positions.get(femaleId)!;
   const r2 = REPRO_RADIUS * REPRO_RADIUS;
-  let mate = -1;
+  let mate: MaybeEntityId = -1;
   let bestD = Infinity;
   for (const otherId of bonds) {
     const ol = lifes.get(otherId);
@@ -229,7 +229,7 @@ function findBondedMate(ctx: SimContext, femaleId: EntityId, sid: number, specie
 }
 
 /** True if this bond set holds a living partner other than `exceptId`. */
-function isBondedToAnother(bonds: Set<number>, exceptId: EntityId, lifes: { get(id: number): Life | undefined }): boolean {
+function isBondedToAnother(bonds: Set<EntityId>, exceptId: EntityId, lifes: { get: (id: EntityId) => Life | undefined }): boolean {
   for (const bId of bonds) {
     if (bId !== exceptId && lifes.get(bId))
       return true;
@@ -242,12 +242,12 @@ function isBondedToAnother(bonds: Set<number>, exceptId: EntityId, lifes: { get(
  * Eviction detaches both sides, keeping bonds symmetric — which is what lets
  * `killCreature` clean up a death by walking only the dead creature's own set.
  */
-export function addBond(store: { get(id: number): Set<number> | undefined }, a: EntityId, b: EntityId): void {
+export function addBond(store: { get: (id: EntityId) => Set<EntityId> | undefined }, a: EntityId, b: EntityId): void {
   link(store, a, b);
   link(store, b, a);
 }
 
-function link(store: { get(id: number): Set<number> | undefined }, owner: EntityId, partnerId: EntityId): void {
+function link(store: { get: (id: EntityId) => Set<EntityId> | undefined }, owner: EntityId, partnerId: EntityId): void {
   const bonds = store.get(owner)!;
   if (bonds.has(partnerId))
     return;
@@ -277,8 +277,9 @@ function giveBirth(ctx: SimContext, motherId: EntityId, life: Life, sid: number,
   const motherAttrs = attrs.get(motherId) as Uint16Array;
   const motherPers = pers.get(motherId) as Float32Array;
   // Father may have died while she was pregnant; fall back to a single parent.
-  const fatherAttrs = (attrs.get(life.mateId) as Uint16Array | undefined) ?? motherAttrs;
-  const fatherPers = (pers.get(life.mateId) as Float32Array | undefined) ?? motherPers;
+  const fatherId = life.mateId;
+  const fatherAttrs = (fatherId === -1 ? undefined : attrs.get(fatherId) as Uint16Array | undefined) ?? motherAttrs;
+  const fatherPers = (fatherId === -1 ? undefined : pers.get(fatherId) as Float32Array | undefined) ?? motherPers;
 
   for (let k = 0; k < life.pendingOffspring; k++) {
     let bx = mp.x + (ctx.lifeRng() * 2 - 1) * BIRTH_JITTER;

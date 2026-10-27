@@ -5,6 +5,10 @@
  * The simulation clears the list at the start of each tick.
  */
 
+import type { EntityId } from '@pierre/ecs/entity-id';
+
+import type { MaybeEntityId } from './components';
+
 export const EventType = {
   Died: 0,
   Ate: 1,
@@ -20,7 +24,7 @@ export const OLD_AGE_CAUSE = 3;
 
 export interface SimEvent {
   type: EventTypeId;
-  entity: number;
+  entity: EntityId;
   tick: number;
   x: number;
   y: number;
@@ -30,9 +34,9 @@ export interface SimEvent {
   /** Species id of the subject (set on `died` / `born`). */
   species?: number;
   /** Mother of a `born` child. */
-  mother?: number;
+  mother?: MaybeEntityId;
   /** Father of a `born` child. */
-  father?: number;
+  father?: MaybeEntityId;
   /** The other party of a `bonded` pairing (subject is `entity`). */
-  partner?: number;
+  partner?: MaybeEntityId;
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { makeSeededRng } from '@pierre/ecs/modules/rng';
 
 import { INCEST_PARENT_CHILD_AVOID, INCEST_SIBLING_AVOID } from '../src/config';
-import { type Life, LifeDef, Sex, SpeciesIdDef } from '../src/sim/components';
+import { type Life, LifeDef, type MaybeEntityId, Sex, SpeciesIdDef } from '../src/sim/components';
 import { fitGompertz, gompertzSurvival, hellinCount } from '../src/sim/distribution';
 import { EventType, OLD_AGE_CAUSE } from '../src/sim/events';
 import { ageInYears } from '../src/sim/life';
@@ -153,6 +153,7 @@ describe('Gompertz mortality fit', () => {
 });
 
 describe('consanguinity', () => {
+  // Plain numbers stand in for entity ids: kinAvoidance only compares them.
   const makeLife = (motherId: number, fatherId: number): Life => ({
     sex: Sex.Female,
     birthTick: 0,
@@ -160,8 +161,8 @@ describe('consanguinity', () => {
     pregnantUntilTick: -1,
     pendingOffspring: 0,
     mateId: -1,
-    motherId,
-    fatherId,
+    motherId: motherId as MaybeEntityId,
+    fatherId: fatherId as MaybeEntityId,
     grievingUntilTick: -1,
   });
 

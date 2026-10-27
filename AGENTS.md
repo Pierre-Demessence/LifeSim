@@ -12,7 +12,6 @@ deterministic agents. Direction and design rules: [docs/vision.md](docs/vision.m
 - `npx tsc --noEmit`: type-check.
 - `npm run build`: type-check plus the Vite production bundle.
 - There is no lint script.
-- Tests and build currently fail against the sibling engine (backlog B1).
 - **Never start the dev server** (`npm run dev`). Playtesting and browser E2E
   belong to the user: run test, type-check and build, then hand off.
 
@@ -101,8 +100,13 @@ test/            Vitest, one file per area (determinism, worldgen, creature, lif
 
 - **Every position change goes through `world.move`** (see `stepBy` in
   `movement.ts`), or the spatial index goes stale. Neighbour queries (sharing,
-  mate search, click-select) use `world.spatial.queryRect` (broken against the
-  current engine, backlog B1).
+  mate search, click-select) use `ctx.spatial.queryRect` (`sim.spatial` outside
+  systems): the index `enableSpatial` returns, kept on the context because the
+  engine's world no longer exposes it.
+- **Entity references are branded `EntityId`s.** Ids stored in components
+  (`Bonds`, `KinMemory`, `Life.mateId/motherId/fatherId`) are typed `EntityId`;
+  "none" is `-1` (`MaybeEntityId`), narrowed with `=== -1`, not `< 0`. A plain
+  number from the UI (the focus signal) is cast once at the boundary.
 - **Kill creatures only via `killCreature`** (`src/sim/kill.ts`), never a bare
   `world.queueDestroy`. It dedupes per tick via `ctx.dying`, detaches the dead
   from partners' `Bonds`, starts their grief, queues the destroy and emits one

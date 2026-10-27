@@ -1,5 +1,6 @@
 import type { SchedulableSystem } from '@pierre/ecs/scheduler';
 
+import type { MaybeEntityId } from '../components';
 import type { SimContext } from '../context';
 
 import { TICKS_PER_YEAR } from '../../config';
@@ -65,8 +66,8 @@ export const sightSystem: SchedulableSystem<SimContext> = {
         if (!bonds.has(tid) && !(young && (tid === life.motherId || tid === life.fatherId)))
           kin.delete(tid);
       }
-      const note = (tid: number): void => {
-        if (tid < 0)
+      const note = (tid: MaybeEntityId): void => {
+        if (tid === -1)
           return;
         const op = positions.get(tid);
         if (!op) {

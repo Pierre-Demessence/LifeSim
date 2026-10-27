@@ -1,3 +1,5 @@
+import type { EntityId } from '@pierre/ecs/entity-id';
+
 import { render } from 'preact';
 
 import { FrameStats } from '@pierre/ecs/modules/stats';
@@ -62,7 +64,7 @@ export function start(container: HTMLElement): () => void {
 
   const cam = { x: 0, y: 0, zoom: 1 };
   let speed = 1;
-  let selectedId: number | null = null;
+  let selectedId: EntityId | null = null;
 
   const setSpeed = (s: number): void => {
     speed = s;
@@ -204,10 +206,10 @@ export function start(container: HTMLElement): () => void {
   function selectAt(clientX: number, clientY: number): void {
     const rect = canvas.getBoundingClientRect();
     const w = screenToWorld(cam, clientX - rect.left, clientY - rect.top);
-    let best: number | null = null;
+    let best: EntityId | null = null;
     let bestD = SELECT_RADIUS_TILES * SELECT_RADIUS_TILES;
     const { positions } = session;
-    const spatial = session.sim.world.spatial;
+    const { spatial } = session.sim;
     const r = SELECT_RADIUS_TILES;
     for (const id of spatial.queryRect({ x: w.x - r, y: w.y - r }, { x: w.x + r, y: w.y + r })) {
       const p = positions.get(id);
@@ -388,12 +390,15 @@ export function start(container: HTMLElement): () => void {
   // a click in the genealogy tree (which may be a dead ancestor). Live creatures
   // read from the sim; the dead fall back to the genealogy record.
   function refreshInspect(): void {
-    const id = uiGenealogyFocus.value;
-    if (id < 0) {
+    const focus = uiGenealogyFocus.value;
+    if (focus < 0) {
       selectedId = null;
       uiInspect.value = null;
       return;
     }
+    // The focus signal is a plain number (it may name a dead ancestor); a stale
+    // handle just misses every store and falls through to the genealogy record.
+    const id = focus as EntityId;
     const p = session.positions.get(id);
     const n = session.needs.get(id);
     const b = session.brains.get(id);

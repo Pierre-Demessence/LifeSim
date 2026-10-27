@@ -44,6 +44,8 @@ export interface SimProfiler {
 
 export interface Simulation {
   readonly world: EcsWorld;
+  /** Creature-position index, for neighbour queries (click-select). */
+  readonly spatial: ContinuousSpatial;
   readonly terrain: WorldMap;
   readonly food: FoodLayer;
   /** Current tick number (advances by one per `step`). */
@@ -103,7 +105,7 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
   // Enabled before spawning so each spawn's position write self-indexes; from
   // here movement must go through `world.move` (see movement.ts) or the index
   // goes stale.
-  world.enableSpatial(PositionDef, new ContinuousSpatial(SPATIAL_CELL_SIZE));
+  const spatial = world.enableSpatial(PositionDef, new ContinuousSpatial(SPATIAL_CELL_SIZE));
 
   const seed = config.seed;
   const terrain = generateWorld(config);
@@ -197,6 +199,7 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
 
   const ctx: SimContext = {
     world,
+    spatial,
     rng,
     lifeRng,
     terrain,
@@ -209,6 +212,7 @@ export function createSimulation(config: SetupConfig = DEFAULT_SETUP): Simulatio
 
   return {
     world,
+    spatial,
     terrain,
     food,
     events: ctx.events,

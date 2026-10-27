@@ -1,3 +1,5 @@
+import type { EntityId } from '@pierre/ecs/entity-id';
+
 import type { Simulation } from '../sim/simulation';
 import type { Camera } from './camera';
 
@@ -13,7 +15,7 @@ export function renderScene(
   sim: Simulation,
   cam: Camera,
   terrainCanvas: HTMLCanvasElement,
-  selectedId: number | null,
+  selectedId: EntityId | null,
 ): void {
   const { width, height } = canvas;
   ctx2d.clearRect(0, 0, width, height);

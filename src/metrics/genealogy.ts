@@ -1,3 +1,5 @@
+import type { EntityId } from '@pierre/ecs/entity-id';
+
 import type { SexId } from '../sim/components';
 import type { Simulation } from '../sim/simulation';
 
@@ -6,7 +8,7 @@ import { EventType } from '../sim/events';
 
 /** A persistent record of one creature — kept after death so lineage survives. */
 export interface Person {
-  id: number;
+  id: EntityId;
   species: number;
   sex: SexId;
   birthTick: number;
@@ -43,7 +45,7 @@ export interface Genealogy {
 export function createGenealogy(): Genealogy {
   const people = new Map<number, Person>();
 
-  const add = (sim: Simulation, id: number, motherId: number, fatherId: number): Person => {
+  const add = (sim: Simulation, id: EntityId, motherId: number, fatherId: number): Person => {
     const life = sim.world.getStore(LifeDef).get(id);
     const attrs = sim.world.getStore(AttributesDef).get(id);
     const pers = sim.world.getStore(PersonalityDef).get(id);

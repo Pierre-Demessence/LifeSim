@@ -1,3 +1,5 @@
+import type { EntityId } from '@pierre/ecs/entity-id';
+
 import type { Life, SexId } from '../src/sim/components';
 import type { SimContext } from '../src/sim/context';
 import type { Simulation } from '../src/sim/simulation';
@@ -28,6 +30,7 @@ function emptySim(): Simulation {
 function ctxOf(sim: Simulation, tick: number): SimContext {
   return {
     world: sim.world,
+    spatial: sim.spatial,
     rng: makeSeededRng(1),
     lifeRng: makeSeededRng(2),
     terrain: sim.terrain,
@@ -40,7 +43,7 @@ function ctxOf(sim: Simulation, tick: number): SimContext {
 }
 
 /** A well-fed adult human at the first passable tile, with a crafted Life. */
-function adult(sim: Simulation, sex: SexId, tick: number, life: Partial<Life> = {}): number {
+function adult(sim: Simulation, sex: SexId, tick: number, life: Partial<Life> = {}): EntityId {
   const { w } = sim.terrain;
   let i = 0;
   while (!isPassable(sim.terrain, i % w, Math.floor(i / w)))
@@ -101,7 +104,7 @@ describe('single death path', () => {
     const sim = emptySim();
     const bonds = sim.world.getStore(BondsDef);
     const hub = adult(sim, Sex.Male, 0);
-    const partners: number[] = [];
+    const partners: EntityId[] = [];
     for (let k = 0; k <= BOND_MAX; k++)
       partners.push(adult(sim, Sex.Female, 0));
     for (const p of partners)

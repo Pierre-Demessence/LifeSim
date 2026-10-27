@@ -17,7 +17,7 @@ describe('pair bonds', () => {
     for (let i = 0; i < 3000 && bonded < 20; i++) {
       sim.step();
       for (const e of sim.events) {
-        if (e.type !== EventType.Bonded || e.partner === undefined)
+        if (e.type !== EventType.Bonded || e.partner === undefined || e.partner === -1)
           continue;
         bonded += 1;
         // Both partners hold each other the tick the bond forms.
