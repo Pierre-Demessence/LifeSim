@@ -12,7 +12,24 @@ The current build is the survival and generations substrate: a generated biome
 map where humans and deer get thirsty, hungry and tired, find water and food by
 what they have seen and been told, pair up, breed, age and die, leaving a family
 tree behind. It is deterministic per seed and observable through charts, an
-inspector and a genealogy graph. See [docs/features.md](docs/features.md).
+inspector and a genealogy graph.
+
+## Features
+
+- Generated biome map (seas, rivers, grassland, forest, desert, tundra,
+  mountains) with a setup screen, live preview and saved presets.
+- Humans and deer that share one creature model: thirst, hunger and energy
+  drive what they do.
+- No omniscience: creatures find water and food by what they have seen,
+  remember and are told by neighbours, and explore when they know nothing.
+- Food bushes that deplete and regrow, so the map's carrying capacity emerges.
+- Individual attributes and personality, inherited across generations.
+- Reproduction, aging, old-age death, pair bonds, grief and close-kin avoidance.
+- Click-to-inspect creatures (alive or dead) and a pan/zoom family graph.
+- Charts, a population pyramid, an event ticker and a perf panel, each in a
+  movable window that remembers its layout.
+
+Details per feature: [docs/features.md](docs/features.md).
 
 ## Quick start
 
@@ -39,6 +56,7 @@ with age. The inspected creature is outlined in red, with its remembered water
 
 ## Documentation
 
-Start with [docs/vision.md](docs/vision.md) for the project direction, then see
-[docs/INDEX.md](docs/INDEX.md) for the full documentation map — tech stack,
-codebase layout, feature list, and agent operational notes.
+Start with [docs/vision.md](docs/vision.md) for the project direction. The
+roadmap is [docs/roadmap.md](docs/roadmap.md), everything not yet done is in
+[docs/backlog.md](docs/backlog.md), and [AGENTS.md](AGENTS.md) holds the docs
+map, codebase layout and conventions.

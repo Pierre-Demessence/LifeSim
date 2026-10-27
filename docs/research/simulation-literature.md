@@ -4,15 +4,16 @@ _Every claim carries a source link; a claim without one is flagged as
 unverified._
 
 Purpose: distil prior art (technical + design) into **actionable "adopt / avoid /
-defer" verdicts for LifeSim**, tied to our milestones (M1 = current foundation,
-M2 food, M3 reproduction/population, M6 animals, M7 factions). This is a
-decision aid, not a literature review — read the verdict blocks first.
+defer" verdicts for LifeSim**, tied to the milestones in
+[roadmap.md](../roadmap.md) (M7 animals, M8 social layer). Verdicts already
+acted on are recorded in [decisions.md](../decisions.md). This is a decision
+aid, not a literature review — read the verdict blocks first.
 
 ---
 
 ## Cross-cutting takeaways (the short version)
 
-1. **Our M1 water flow-field is textbook-correct.** "Instead of running A* once
+1. **A shared water flow-field is textbook-correct.** "Instead of running A* once
    per enemy, run [BFS/Dijkstra] once, and it calculates the path for all
    enemies… sometimes called a flow field." ([Red Blob Games, Flow Field
    Pathfinding](https://www.redblobgames.com/pathfinding/tower-defense/)) The
@@ -40,8 +41,8 @@ decision aid, not a literature review — read the verdict blocks first.
    fluctuations of the discrete numbers of individuals might cause the rabbits to
    actually go extinct." ([Wikipedia, Lotka–Volterra
    equations](https://en.wikipedia.org/wiki/Lotka%E2%80%93Volterra_equations))
-   This is our "population crashes to zero" risk made precise → M3 needs
-   minimum-viable-population / tuning safeguards.
+   This is our "population crashes to zero" risk made precise; LifeSim adds no
+   safeguard on purpose ([decisions.md](../decisions.md)), so tuning carries it.
 6. **Depth × count is real and physical.** DF simulates "individually detailed
    limbs, each with damageable bone, fat, nerves, muscle and skin" and fluid at
    7 levels/tile — and is famously CPU-bound. ([Wikipedia,
@@ -81,7 +82,7 @@ decision aid, not a literature review — read the verdict blocks first.
 **Verdict for LifeSim**
 
 - **Adopt (mental model):** our engine's `Map<id, object>` component store is the
-  _array-of-structures_ layout DOD warns about. Fine at M1's 1–3k. **Defer** a
+  _array-of-structures_ layout DOD warns about. Fine at the 1–3k target. **Defer** a
   Structure-of-Arrays rewrite of only the hottest components (Position, Needs) to
   typed arrays until we actually chase 10k+ — that's the documented lever, and it
   localizes the change.
@@ -122,13 +123,11 @@ decision aid, not a literature review — read the verdict blocks first.
 
 **Verdict for LifeSim**
 
-- **Keep (M1):** the static water flow-field — it's the canonical
-  many-agents-shared-goal solution.
-- **Adopt (M2 food):** since food is finite + regrowing but still _many static
-  sources at any instant_, use a **periodically-rebuilt multi-source BFS
-  "distance-to-any-food" field** rather than per-agent A*. Rebuild every N ticks
-  or on depletion events. Cheap, scales, and is the documented pattern.
-- **Adopt (M6 animals / dynamic single targets):** introduce __A_ with a per-tick
+- **Not adopted for navigation:** shared water / food distance fields are the
+  canonical many-agents-shared-goal solution, but they give every agent global
+  knowledge, which the no-omniscience rule forbids ([decisions.md](../decisions.md)).
+  The water flow-field only picks water-reachable spawn tiles.
+- **Adopt (M7 animals / dynamic single targets):** introduce __A_ with a per-tick
   path budget + path cache_*for routing to a _specific moving_ target (fleeing
   prey, a chosen item). Add **JPS** only if profiling shows A* is hot and the grid
   stays uniform-cost. Reserve A* for cases a flow field can't express.
@@ -178,7 +177,7 @@ decision aid, not a literature review — read the verdict blocks first.
 - **Avoid at scale:** running a **GOAP planner for every agent every tick** — too
   costly for thousands; if we ever want planning, restrict it to a few special
   agents. Re-verify GOAP from source before any implementation.
-- **Defer (M3+):** a **job-board / work-priority system** (RimWorld-style, see
+- **Defer (M8.3 economy):** a **job-board / work-priority system** (RimWorld-style, see
   Theme 5) — the natural home for "gather wood," "haul," "build" once tasks exist.
 
 ---
@@ -222,18 +221,18 @@ decision aid, not a literature review — read the verdict blocks first.
 **Verdict for LifeSim**
 
 - **Adopt (framing):** treat LifeSim explicitly as an ABM/IBM; write an ODD-style
-  description in docs when M3 lands, and keep the TDD/determinism harness (already
+  description in docs when the social layer (M8) lands, and keep the TDD/determinism harness (already
   in place) as our V&V.
-- **Adopt (M3 population):** expect and _want_ predator-prey-style oscillations,
-  but add **anti-extinction safeguards** (minimum viable population, resource
-  regrowth floors, birth-rate tuning) because our discrete agents are subject to
-  the atto-fox effect — this is the concrete cause of "population crashes to zero."
+- **Expect (population):** predator-prey-style oscillations are wanted. Our
+  discrete agents are subject to the atto-fox effect, the concrete cause of
+  "population crashes to zero"; safeguards (minimum viable population, regrowth
+  floors) were considered and rejected ([decisions.md](../decisions.md)), so
+  birth-rate and resource tuning carry it.
 - **Note (tuning trap):** paradox of enrichment — buffing food may just grow the
   predators; tune the _whole loop_, not one rate.
-- **Adopt (M6 animals):** boids-style local steering for herding/fleeing, **driven
+- **Adopt (M7 animals):** boids-style local steering for herding/fleeing, **driven
   through a spatial index** to stay ~O(n) — reinforcing Theme 1's spatial-index
-  point. (Our M1 deliberately skipped the ECS spatial index; animals are when we
-  turn it on — and then movement must switch to `world.move`, per repo notes.)
+  point. (The spatial index is already on and movement goes through `world.move`.)
 
 ---
 
@@ -269,7 +268,7 @@ decision aid, not a literature review — read the verdict blocks first.
 - **Adopt (philosophy, now):** DF's "model individual _elements_, not whole
   systems" — add depth surgically where it creates visible emergence, and keep the
   masses cheap. This is the discipline that keeps depth×count affordable.
-- **Defer (M2–M3):** RimWorld's **needs→mood** enrichment (a mood/las­t-straw meter
+- **Defer (M8):** RimWorld's **needs→mood** enrichment (a mood/las­t-straw meter
   above raw needs) is a natural extension of our current needs, and its
   **task-priority job system** is the target architecture once jobs exist.
 - **Defer (game layer, far future):** a **"storyteller/director"** meta-layer over
@@ -322,7 +321,7 @@ reference games that define that lineage and what to take from each.
   distinctive bet is DF-grade individuals (family / friends / enemies / jobs)
   driving civilization-level emergence. This is also the expensive bet (Theme 1)
   — gate it behind the observability rule.
-- **Adopt (later milestone):** a **recorded history / chronicle + statistics**, as
+- **Adopt (M8.6):** a **recorded history / chronicle + statistics**, as
   in Ages of Conflict and DF's Legends mode. Keep the sim event-emitting so a
   chronicle can hook in; low cost, high "make it watchable" payoff.
 - **Defer (control model):** how much **god-interference** to allow (WorldBox's

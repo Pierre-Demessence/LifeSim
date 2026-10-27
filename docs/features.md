@@ -2,9 +2,8 @@
 
 LifeSim is a **god's-eye observer sandbox** (see [vision.md](vision.md)): you
 watch autonomous agents self-organize rather than command them. This page lists
-what exists today. For where it's heading, see the [roadmap](roadmap.md) (build
-order) and [ideas.md](ideas.md) (the backlog); for the design principles, see the
-[vision](vision.md).
+what exists today. For where it's heading, see the [roadmap](roadmap.md) and the
+[backlog](backlog.md); for the design principles, see the [vision](vision.md).
 
 ## Current
 
@@ -15,7 +14,7 @@ order) and [ideas.md](ideas.md) (the backlog); for the design principles, see th
 | Terrain map | Configurable-size tiles with **biomes** (ocean, beach, grassland, forest, desert, tundra, mountain) from noise-driven elevation / temperature / moisture fields, plus seas and downhill-traced rivers. | High |
 | Unified creature model | A creature is data, not a class: needs / diet / speed / lethality come from a **Species** record. Humans and a proof **deer** (grazes grassland) run the same systems. | High |
 | Needs (data-driven) | Per-species need slots (thirst, hunger, energy) that decay each tick; adding a need is data, not a system rewrite. | High |
-| Need-priority decisions | Creatures act on the most-urgent active need via a per-species satisfier (drink / forage / graze / rest); with nothing urgent, bonded kin drift back together, else wander. (Utility-weighted scoring is the planned upgrade — see the [roadmap](roadmap.md).) | High |
+| Need-priority decisions | Creatures act on the most-urgent active need via a per-species satisfier (drink / forage / graze / rest); with nothing urgent, bonded kin drift back together, else wander. (Utility-weighted scoring is the planned upgrade: roadmap M8.) | High |
 | Knowledge-based navigation | No omniscience: each creature periodically **sees** water and food within a per-species sight radius, **remembers** the nearest tiles (bounded memory), and **shares** memories with nearby same-species creatures, so discoveries spread through a crowd. Seekers head for the nearest remembered tile and **explore** (wander) when they know of nothing; a remembered bush found eaten is forgotten. Straight-line steering with a wander detour when blocked — no obstacle-routing pathfinder yet. | High |
 | Food & foraging | Bushes on grassland/forest that deplete when eaten and regrow on a timer; foragers find them through sight, memory and sharing. | High |
 | Recover / death | Drink at water, forage bushes, graze grassland, rest in place; death when any lethal need bottoms out. | High |

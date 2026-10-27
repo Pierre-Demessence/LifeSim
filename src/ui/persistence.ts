@@ -9,7 +9,7 @@
 // PRE-PROD: the blob is deliberately UNVERSIONED — a missing, corrupt or
 // partial save simply resets to defaults. No migration / backward-compat is
 // needed until there are real saves to protect; add a version field + a
-// migration step only when the app ships (see docs/agent/README.md).
+// migration step only when the app ships (see AGENTS.md).
 
 import type { PanelId } from './store';
 import type { StorageLike } from '@pierre/winkit';

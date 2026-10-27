@@ -1,7 +1,7 @@
 // All tunable simulation constants live here so behaviour can be tuned in one
 // place. Values are expressed per simulation tick (the sim runs at SIM_HZ).
 
-/** Master seed. Same seed → same run (see docs/plans determinism notes). */
+/** Master seed. Same seed → same run (see the determinism conventions in AGENTS.md). */
 export const SEED = 1337;
 
 export const MAP_W = 512;

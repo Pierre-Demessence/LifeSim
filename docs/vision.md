@@ -1,7 +1,7 @@
 # Vision & design direction
 
 _The "what LifeSim is trying to be" doc: positioning, pillars, and design
-rules. Speculative mechanics live in [ideas.md](ideas.md); committed features in
+rules. Candidate mechanics live in [backlog.md](backlog.md); built features in
 [features.md](features.md); prior-art verdicts in
 [research/simulation-literature.md](research/simulation-literature.md)._
 
@@ -76,15 +76,17 @@ resource: found by exploring, remembered, and shared, not handed out globally.
 This is what makes exploration, discovery spreading through a group, and fatal
 isolation into emergent stories rather than mechanics. It also reframes
 navigation: a creature heads for a **known** target, so an unmet need with no
-known satisfier means *explore*, not beeline. (Realized by the field-of-view /
-shared-knowledge mechanic in [ideas.md](ideas.md).)
+known satisfier means *explore*, not beeline. (Realized by sight, bounded
+memory and memory sharing; see [features.md](features.md).)
 
-### Depth × count is a fixed budget
+### Depth × count is a dial
 
 Per-agent per-tick work stays lean so the sim can hold thousands. Relationship
 graphs and inherited feuds are the expensive parts; the observability rule keeps
-depth from creeping in where it would not earn its cost. (See research doc
-Theme 1.)
+depth from creeping in where it would not earn its cost, and heavy per-agent
+systems are meant to be toggleable, trading count for depth (see
+[design/creature-data.md](design/creature-data.md) and Theme 1 of the research
+doc).
 
 ## Open tensions
 
@@ -92,7 +94,7 @@ Theme 1.)
   being shallow (or nation-level). LifeSim wants DF-grade depth *and* thousands of
   agents — the hardest corner. The observability rule and keeping most agents in a
   cheap survival state most of the time (see the struggle→surplus loop in
-  [ideas.md](ideas.md)) are the levers that keep it affordable.
+  [backlog.md](backlog.md)) are the levers that keep it affordable.
 - **How much god-interference?** The reference games differ (WorldBox: heavy god
   powers; Ages of Conflict: mostly setup-then-watch). LifeSim's control model —
   pure observation, or observation plus light god-tools — is still open.

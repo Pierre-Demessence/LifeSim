@@ -6,7 +6,7 @@ belongs to. This is design intent — most of it is **not implemented yet**.
 Implemented creature data lives in [`src/sim/components.ts`](../../src/sim/components.ts)
 and [`src/sim/species/`](../../src/sim/species/); committed features in
 [features.md](../features.md); the ordered build order in [roadmap.md](../roadmap.md);
-speculative mechanics in [ideas.md](../ideas.md)._
+candidate mechanics in [backlog.md](../backlog.md)._
 
 ## Why this doc exists
 
@@ -16,8 +16,8 @@ resolution is two ideas:
 
 1. **Depth × count is a dial, not a fixed budget.** Heavy per-agent systems are
    independently toggleable. Turn them off to run thousands of shallow agents;
-   turn them on to study hundreds of deep ones. (Reframes the "fixed budget" rule
-   in [vision.md](../vision.md).)
+   turn them on to study hundreds of deep ones (the "depth × count" rule in
+   [vision.md](../vision.md)).
 2. **Design the whole taxonomy now; store a field only when a system reads it.**
    A data field with no reader is pure memory cost and zero emergence. This doc is
    the full map; implementation adds one axis at a time.
@@ -185,8 +185,8 @@ personality does nothing there. The keystone work is turning decisions into
 "score several options, pick the best," after which these axes become the tilts
 that produce explainable behaviour. **Exception (already wired):** `Fidelity` and
 `Possessiveness` feed a _local_ probabilistic choice in reproduction (mate
-selection), which needs no utility-decision refactor — see
-[pair-bonds-and-fidelity](../plans/done/pair-bonds-and-fidelity.md).
+selection), which needs no utility-decision refactor; why two axes and not one
+is in [decisions.md](../decisions.md).
 
 **Scale & distribution.** Each axis is `0..1`, drawn from the same bell-curve
 sampler as attributes but with its own knob set (`PERSONALITY_DISTRIBUTION`) and
@@ -217,12 +217,11 @@ All axes share one mechanism: draw from the species-tuned bell curve at spawn vi
 small seeded mutation. This keeps determinism (all randomness through `ctx.rng`)
 and gives the population standing variation the moment an axis is enabled.
 
-**Live for attributes (roadmap step 4).** Reproduction now runs this mechanism:
-an offspring's `AttributesDef` is the blend of both parents' attribute vectors
-plus a small mutation, drawn on the dedicated life rng stream (`seed+4`) so births
-don't shift the spawn/needs streams. Personality stays declared-only, so it does
-not inherit yet. A richer gene model (genotype/phenotype, dominant/recessive) is a
-parked idea in [ideas.md](../ideas.md).
+**Live for attributes and personality.** Reproduction runs this mechanism: an
+offspring's attribute and personality vectors are the blend of both parents'
+plus a small mutation, drawn on the dedicated life rng stream (`seed+4`) so
+births don't shift the spawn/needs streams. A richer gene model
+(genotype/phenotype, dominant/recessive) is backlog B38.
 
 ## Dependency order (emergence per effort)
 
@@ -234,8 +233,8 @@ parked idea in [ideas.md](../ideas.md).
 4. **Skills + roles**, then **body substrate** (needs injury/aging/combat to
    matter).
 
-Several existing [ideas.md](../ideas.md) items — Traits, Mood meter, Role
-specialization, Prestige-chief, Sharing-vs-hoarding — are **payoffs of this
+Several [backlog.md](../backlog.md) items (mood meter, role specialization,
+prestige-based chief, sharing vs. hoarding) are **payoffs of this
 substrate**, not separate scope. This model is the shared foundation under them.
 
 ## Decisions & open questions
@@ -253,17 +252,12 @@ Settled:
   actual per-species data (one file each) in
   [`species/`](../../src/sim/species/), sampling maths in
   [`distribution.ts`](../../src/sim/distribution.ts).
-- **Wiring: attributes first (done).** `AttributesDef` is allocated + rolled at
-  spawn and read by movement (Agility→speed); the rest of the taxonomy stays
-  declared-only until its system lands.
+- **Wiring: one axis at a time.** Attributes are allocated, rolled at spawn and
+  read by movement (Agility→speed); personality is allocated and inherited, with
+  `Fidelity` and `Possessiveness` read by mate choice; the rest of the taxonomy
+  stays declared-only until its system lands.
 
-Open:
-
-- **Knob + median tuning.** The default knobs (`centerMass 0.78` /
-  `extremeMass 0.004` per end) and the deer medians are first guesses — refine
-  once a system reads them and the spread is visible.
-- **Facet expansion.** When (if) do the 7 personality axes split into finer
-  facets, and which decision forces that?
+Open: knob and median tuning (backlog B16) and facet expansion (backlog B17).
 
 ## References
 
